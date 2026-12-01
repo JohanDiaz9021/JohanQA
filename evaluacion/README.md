@@ -35,6 +35,20 @@ versión se obtuvo cada número.
 - `resultados/`: salidas crudas de cada corrida (no se versionan).
 - `reportes/`: reportes resumidos en Markdown (sí se versionan).
 
+## Cuota de la API (importante)
+
+Una medición completa son 15 historias x 3 repeticiones = **45 solicitudes**. La capa gratuita de
+Gemini 2.5 Flash permite solo **20 solicitudes por día y por proyecto** (el error 429 dice "per day"
+y pide esperar unas 15 horas), así que no alcanza para una medición completa en un día. Opciones:
+
+- Medir por partes en varios días: `--solo E01,E02,E03` y retomar con `--carpeta`.
+- Activar la facturación de Google (la medición completa cuesta del orden de centavos; verifica
+  los precios vigentes) o usar `--proveedor claude`.
+- Probar otro modelo con `GEMINI_MODEL`, que suele tener su propio cupo diario.
+
+Si se agota la cuota, `evaluar.py` se detiene, guarda lo avanzado y muestra el comando exacto para
+reanudar sin repetir llamadas. El reporte marca la medición como **incompleta**.
+
 ## Qué mide y qué no
 
 - **Mide cobertura:** si el agente propone el caso o la pregunta que se espera.

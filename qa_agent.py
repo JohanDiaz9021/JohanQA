@@ -162,6 +162,32 @@ ESPERAS_REINTENTO = (5, 15, 40)  # segundos entre reintentos
 CODIGOS_TEMPORALES = (429, 500, 503, 504)
 
 
+class CuotaDiariaAgotada(RuntimeError):
+    """El proveedor agotó la cuota del día: esperar unos segundos no sirve (hay que esperar horas o cambiar de modelo/plan)."""
+
+
+def _errores_de_red() -> tuple:
+    """Errores de transporte que conviene reintentar. El SDK de Gemini usa httpx2/requests según la versión,
+    así que se incluyen los que estén instalados en vez de depender de uno solo."""
+    tipos: list = [OSError]  # incluye requests.exceptions.ConnectionError y los fallos de DNS
+    for nombre in ("httpx", "httpx2"):
+        try:
+            tipos.append(__import__(nombre).TransportError)
+        except (ImportError, AttributeError):
+            pass
+    return tuple(tipos)
+
+
+def _es_cuota_diaria(mensaje: str) -> bool:
+    return "PerDay" in mensaje or "per day" in mensaje.lower()
+
+
+def _espera_sugerida(mensaje: str, por_defecto: int) -> int:
+    """Gemini suele indicar 'Please retry in 26.3s'; se respeta (con tope de 90 s)."""
+    m = re.search(r"retry in (\d+(?:\.\d+)?)s", mensaje)
+    return min(int(float(m.group(1))) + 1, 90) if m else por_defecto
+
+
 def analizar_historia_gemini(cliente, historia: str, modo: str = "completo") -> dict:
     """Misma tarea con Gemini: en vez de la herramienta forzada, se le pasa el esquema JSON."""
     import time
@@ -187,10 +213,24 @@ def analizar_historia_gemini(cliente, historia: str, modo: str = "completo") -> 
             )
             break
         except errors.APIError as e:
+            mensaje = str(e)
+            if e.code == 429 and _es_cuota_diaria(mensaje):
+                m = re.search(r"retry in ([\w.]+)", mensaje)
+                raise CuotaDiariaAgotada(
+                    "Se agotó la cuota diaria de Gemini (capa gratuita: 20 solicitudes por día y por modelo)"
+                    + (f"; se restablece en {m.group(1).rstrip('.')}" if m else "")
+                    + ". Opciones: esperar, usar otro modelo (GEMINI_MODEL), activar la facturación o usar --proveedor claude."
+                ) from e
             if e.code not in CODIGOS_TEMPORALES or intento == len(ESPERAS_REINTENTO):
                 raise
-            espera = ESPERAS_REINTENTO[intento]
+            espera = _espera_sugerida(mensaje, ESPERAS_REINTENTO[intento])
             print(f"  [reintento {intento + 1}/{len(ESPERAS_REINTENTO)}] Gemini respondió {e.code}; espero {espera}s...")
+            time.sleep(espera)
+        except _errores_de_red() as e:  # caída de red o DNS momentánea
+            if intento == len(ESPERAS_REINTENTO):
+                raise
+            espera = ESPERAS_REINTENTO[intento]
+            print(f"  [reintento {intento + 1}/{len(ESPERAS_REINTENTO)}] error de red ({str(e)[:60]}); espero {espera}s...")
             time.sleep(espera)
     try:
         resultado = json.loads(respuesta.text)
@@ -254,7 +294,7 @@ def analizar_historia(cliente, historia: str, proveedor: str = "claude", modo: s
     raise RuntimeError("El modelo no devolvió los casos en el formato esperado.")
 
 
-RE_ENDPOINT = re.compile(r"(?<![\w/:.])/[a-zA-Z][\w\-/{}.]*")
+RE_ENDPOINT = re.compile(r"(?<![\w/:.<])/[a-zA-Z][\w\-/{}.]*")  # el "<" evita tomar </h1> por una ruta
 RE_ARCHIVO = re.compile(r"[\w\-\[\]]+\.(?:csv|pdf|xlsx?|json|xml|txt|png|jpe?g|zip)\b", re.IGNORECASE)
 RE_CANTIDAD = re.compile(
     r"\b(\d[\d.,]*)\s*(segundos?|seg|ms|milisegundos|minutos?|min|horas?|registros|filas|mb|kb|gb|usuarios|caracteres)\b",
@@ -262,9 +302,12 @@ RE_CANTIDAD = re.compile(
 )
 
 
-def _a_entero(num: str) -> int | None:
+def _a_numero(num: str) -> float | None:
+    """'5,000' -> 5000 (miles); '2.1' -> 2.1 (decimal); '100.000' -> 100000."""
+    if re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", num):
+        return float(re.sub(r"[.,]", "", num))
     try:
-        return int(re.sub(r"[.,]", "", num))
+        return float(num.replace(",", "."))
     except ValueError:
         return None
 
@@ -272,7 +315,7 @@ def _a_entero(num: str) -> int | None:
 def _es_valor_limite(num: str, unidad: str, cantidades_historia: list) -> bool:
     """Probar 7 cuando la historia dice 'mínimo 8 caracteres' es análisis de valores límite, no un invento:
     se acepta una cifra a ±1 de otra de la historia con la misma unidad."""
-    valor = _a_entero(num)
+    valor = _a_numero(num)
     if valor is None:
         return False
     return any(u == unidad[:3].lower() and n is not None and abs(valor - n) <= 1 for n, u in cantidades_historia)
@@ -283,21 +326,24 @@ def datos_inventados(resultado: dict, historia: str) -> list[str]:
     con unidad que la historia no menciona. Son requisitos inventados disfrazados de datos de prueba."""
     historia_min = historia.lower()
     rutas_historia = [r.lower().rstrip("/") for r in RE_ENDPOINT.findall(historia)]
-    cantidades_historia = [(_a_entero(n), u[:3].lower()) for n, u in RE_CANTIDAD.findall(historia)]
+    cantidades_historia = [(_a_numero(n), u[:3].lower()) for n, u in RE_CANTIDAD.findall(historia)]
     avisos = []
     for c in resultado.get("casos", []):
         if c.get("origen") == "plantilla":
             continue
         texto = " ".join([c.get("titulo", ""), c.get("datos_prueba", ""), c.get("resultado_esperado", ""), *c.get("pasos", [])])
+        # Los datos de prueba que elige el QA (nombres de archivo, tamaños, volúmenes) no son requisitos: archivos y
+        # cifras solo se vigilan en el título y en el resultado esperado, que es lo que el sistema debe cumplir.
+        esperado = " ".join([c.get("titulo", ""), c.get("resultado_esperado", "")])
         sospechosos = []
         for ruta in RE_ENDPOINT.findall(texto):
             base = ruta.lower().rstrip("/")
             if not any(base.startswith(h) or h.startswith(base) for h in rutas_historia):
                 sospechosos.append(ruta)
-        for m in RE_ARCHIVO.finditer(texto):
+        for m in RE_ARCHIVO.finditer(esperado):
             if m.group(0).lower() not in historia_min:
                 sospechosos.append(m.group(0))
-        for num, unidad in RE_CANTIDAD.findall(texto):
+        for num, unidad in RE_CANTIDAD.findall(esperado):
             if not re.search(rf"\b{re.escape(num)}\s*{re.escape(unidad[:3].lower())}", historia_min) \
                     and not _es_valor_limite(num, unidad, cantidades_historia):
                 sospechosos.append(f"{num} {unidad}")

@@ -260,6 +260,7 @@ def generar_reporte(resumen: dict, fallos: list[str]) -> str:
          f"- **Modelo:** {c['proveedor']} / `{c['modelo']}` · **Modo:** {c['modo']} · **Pensamiento:** {c['pensamiento']}",
          f"- **Repeticiones por historia:** {c['repeticiones']} · **Hash del prompt:** `{c['hash_prompt']}` · "
          f"**Hash de plantillas:** `{c['hash_plantillas']}`", "",
+         *(["> **Medición incompleta:** %d corridas fallaron; el puntaje cubre solo las historias que terminaron." % len(fallos), ""] if fallos else []),
          "## Puntaje global", "",
          f"**{_fmt(g['puntaje'], ' %')}** de lo que un buen QA debería detectar "
          f"(casos: {_fmt(g['puntaje_casos'], ' %')} · ambigüedades: {_fmt(g['puntaje_ambiguedades'], ' %')}).", "",
@@ -355,7 +356,10 @@ def generar(args: argparse.Namespace, nombres: list[str]) -> Path:
     fallos: list[str] = []
     total = len(nombres) * args.repeticiones
     hecho = 0
-    for run in range(1, args.repeticiones + 1):  # por repetición: si se corta, las primeras quedan completas
+    cortar = False
+    for run in range(1, args.repeticiones + 1):
+        if cortar:
+            break  # por repetición: si se corta, las primeras quedan completas
         for nombre in nombres:
             hecho += 1
             destino = carpeta / "crudo" / f"{nombre}__r{run}.json"
@@ -365,6 +369,13 @@ def generar(args: argparse.Namespace, nombres: list[str]) -> Path:
             historia = (HISTORIAS_DIR / f"{nombre}.md").read_text(encoding="utf-8")
             try:
                 resultado = q.analizar_historia(cliente, historia, args.proveedor, args.modo)
+            except q.CuotaDiariaAgotada as e:  # reintentar no sirve: se guarda lo avanzado y se corta
+                fallos.append(f"{nombre} r{run}: {e}")
+                print(f"\n[CUOTA DIARIA AGOTADA] {e}")
+                print("Lo avanzado quedó guardado. Para continuar luego sin repetir llamadas:")
+                print(f'  python evaluar.py --etiqueta {args.etiqueta} -n {args.repeticiones} --carpeta "{carpeta}"')
+                cortar = True
+                break
             except Exception as e:  # una historia que falla no debe tumbar toda la medición
                 fallos.append(f"{nombre} r{run}: {e}")
                 print(f"[{hecho}/{total}] {nombre} r{run}: ERROR {str(e)[:120]}")
@@ -396,6 +407,8 @@ def puntuar_carpeta(carpeta: Path, args: argparse.Namespace, nombres: list[str],
     g = resumen["global"]
     print(f"\nPuntaje global: {g['puntaje']} %  (casos {g['puntaje_casos']} % · ambigüedades {g['puntaje_ambiguedades']} %)")
     print(f"Ítems inestables: {g['items_inestables']} · nunca detectados: {g['items_nunca']} de {g['items_total']}")
+    if fallos_previos:
+        print(f"ATENCIÓN: medición incompleta, {len(fallos_previos)} corridas fallaron (detalle en el reporte).")
     print(f"Reporte: {ruta}")
 
 
@@ -406,7 +419,7 @@ def main() -> int:
     ap.add_argument("--proveedor", choices=q.PROVEEDORES, default="gemini")
     ap.add_argument("--modo", choices=q.MODOS, default="hibrido")
     ap.add_argument("--solo", help="Solo estas historias, separadas por coma (ej. E01,E07)")
-    ap.add_argument("--pausa", type=float, default=1.0, help="Segundos de espera entre llamadas")
+    ap.add_argument("--pausa", type=float, default=2.0, help="Segundos de espera entre llamadas")
     ap.add_argument("--carpeta", type=Path, help="Reanudar en una carpeta de resultados existente")
     ap.add_argument("--puntuar", type=Path, help="Re-puntuar una carpeta ya generada, sin llamar a la API")
     ap.add_argument("--comparar", nargs=2, type=Path, metavar=("A", "B"), help="Comparar dos mediciones")

@@ -75,6 +75,28 @@ Los tokens de "salida" de Gemini incluyen su pensamiento interno. Casi todo el g
 - **Pendiente:** correr con Gemini y revisar si clasifica con honestidad (que lo simple vaya como fácil). El prompt
   base cambió, así que el hash del prompt de las mediciones anteriores ya no coincide.
 
+## Experimento 7 · Primera medición real del evaluador (parcial) y la cuota de Gemini
+- **Cambio:** primera corrida real de `evaluar.py` (1 repetición, pensamiento 1024, modo híbrido).
+- **Resultado:** solo terminaron 5 de 15 historias (E01 a E04 y E06). Las otras 10 fallaron por la cuota diaria de
+  la capa gratuita de Gemini (20 solicitudes por día y por modelo) y una por una caída momentánea de DNS.
+  Con las 5 que terminaron: **puntaje 86,1 %**, con **casos 95,3 %** pero **ambigüedades 52,4 %**.
+- **Lectura:** el agente es fuerte proponiendo casos y flojo planteando las ambigüedades de fondo. Hizo 4 a 6
+  preguntas por historia, muchas sobre el "mensaje exacto", y se le escaparon las de borde y de contexto:
+  si 18 años exactos cuentan, zona horaria de vencimiento, qué pasa con las sesiones, bloqueo por intentos y
+  qué pasa al quitar productos. Esa es la primera oportunidad de entrenamiento con números.
+- **Calibración del examen:** de las ambigüedades "no detectadas", solo una era una palabra clave demasiado
+  estricta (E03-11: el agente preguntó por el límite anti-abuso con otras palabras) y se corrigió; el resto eran
+  huecos reales. Se reportó la medición como incompleta.
+- **Fallos propios encontrados:** (1) la regla de datos inventados marcaba como invento los datos de prueba que
+  elige el QA (`foto_grande.jpg`, `1.5 MB`): ahora archivos y cifras solo se vigilan en el título y el resultado
+  esperado (7 avisos pasaron a 1); (2) "2.1 MB" se leía como 21 al quitar separadores de miles: ahora se
+  distinguen miles y decimales; (3) `</h1>` se tomaba por una ruta; (4) reintentar ante la cuota diaria hacía
+  esperar minutos en vano: ahora se detecta y se corta con un mensaje claro, y se reintenta ante caídas de red.
+- **Dato de planificación:** con la escala de 15, 30 y 60 min, estas historias dan entre 6 h 45 min y 11 h 15 min
+  de ejecución manual, porque el modo híbrido genera 18 a 33 casos por historia.
+- **Siguiente experimento:** reforzar en el prompt las ambigüedades de borde (límites inclusivos, tiempo y zona
+  horaria, sesiones, límites de intentos, cambios de estado) y medir si sube el 52,4 %.
+
 ---
 
 ## Aprendizajes
