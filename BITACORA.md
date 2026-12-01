@@ -55,6 +55,13 @@ Los tokens de "salida" de Gemini incluyen su pensamiento interno. Casi todo el g
 - **Pendiente:** la IA todavía **inventa datos concretos** en 8 casos: endpoint `/api/reports/sales`, nombre de archivo `Reporte_Ventas_[fecha].pdf`, "1000 registros", umbral "5 segundos". El prompt reduce el problema pero no lo elimina.
 - **Conclusión:** mantener. Un prompt no basta: hace falta una regla de código que detecte datos inventados (ver siguientes pasos).
 
+## Experimento 6 · Regla de código para datos inventados
+- **Cambio:** `datos_inventados()` en `validar()`, sin IA. En los casos escritos por la IA busca endpoints (`/api/...`), nombres de archivo (`.csv`, `.pdf`...) y cifras con unidad (`5 segundos`, `1000 registros`) que no aparezcan en el texto de la historia, y emite un `[AVISO]` por caso.
+- **Prueba:** se aplicó offline a los resultados reales ya guardados (sin gastar tokens).
+- **Resultado:** historia 05: **10 avisos** en 15 casos de IA, todos los datos inventados que habíamos visto (`/api/reports/sales`, `Reporte_Ventas_[fecha].pdf`, `1000 registros`, `5 segundos`). Historias 02, 03 y 04: **0 avisos** (sin falsos positivos). Historia 01: 1 aviso (`10 segundos`), un falso positivo leve: es un margen de espera del caso, no un requisito inventado.
+- **Límites conocidos:** solo detecta tres tipos de dato (rutas, archivos, cifras con unidad). No detecta otros inventos, como nombres de roles o textos de mensajes. Es un aviso para revisión humana, no un bloqueo.
+- **Conclusión:** mantener. El prompt reduce los datos inventados y el código los hace visibles: dos capas. Es la semilla del evaluador de la Fase 3.
+
 ---
 
 ## Aprendizajes
@@ -65,7 +72,7 @@ Los tokens de "salida" de Gemini incluyen su pensamiento interno. Casi todo el g
 5. **La variabilidad es alta**: una corrida no basta para decidir. Esto motiva el evaluador de la Fase 3.
 
 ## Siguientes pasos
-- [ ] Regla de código en `validar()`: avisar si un caso contiene endpoints, nombres de archivo o cifras que no aparecen en la historia (datos inventados).
+- [x] Regla de código en `validar()`: avisar si un caso contiene endpoints, nombres de archivo o cifras que no aparecen en la historia (datos inventados). Ver experimento 6.
 - [ ] Probar presupuesto de pensamiento 256.
 - [ ] Repetir la línea base 3 veces por historia y comparar con modo completo en las 5 historias.
 - [ ] Comparar con Claude (`--proveedor claude`) y con un modelo más barato.

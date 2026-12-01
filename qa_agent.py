@@ -15,6 +15,7 @@ import argparse
 import csv
 import json
 import os
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -242,7 +243,42 @@ def analizar_historia(cliente, historia: str, proveedor: str = "claude", modo: s
     raise RuntimeError("El modelo no devolvió los casos en el formato esperado.")
 
 
-def validar(resultado: dict) -> list[str]:
+RE_ENDPOINT = re.compile(r"(?<![\w/:.])/[a-zA-Z][\w\-/{}.]*")
+RE_ARCHIVO = re.compile(r"[\w\-\[\]]+\.(?:csv|pdf|xlsx?|json|xml|txt|png|jpe?g|zip)\b", re.IGNORECASE)
+RE_CANTIDAD = re.compile(
+    r"\b(\d[\d.,]*)\s*(segundos?|seg|ms|milisegundos|minutos?|min|horas?|registros|filas|mb|kb|gb|usuarios|caracteres)\b",
+    re.IGNORECASE,
+)
+
+
+def datos_inventados(resultado: dict, historia: str) -> list[str]:
+    """Regla de código (sin IA): avisa si un caso escrito por la IA trae endpoints, archivos o cifras
+    con unidad que la historia no menciona. Son requisitos inventados disfrazados de datos de prueba."""
+    historia_min = historia.lower()
+    rutas_historia = [r.lower().rstrip("/") for r in RE_ENDPOINT.findall(historia)]
+    avisos = []
+    for c in resultado.get("casos", []):
+        if c.get("origen") == "plantilla":
+            continue
+        texto = " ".join([c.get("titulo", ""), c.get("datos_prueba", ""), c.get("resultado_esperado", ""), *c.get("pasos", [])])
+        sospechosos = []
+        for ruta in RE_ENDPOINT.findall(texto):
+            base = ruta.lower().rstrip("/")
+            if not any(base.startswith(h) or h.startswith(base) for h in rutas_historia):
+                sospechosos.append(ruta)
+        for m in RE_ARCHIVO.finditer(texto):
+            if m.group(0).lower() not in historia_min:
+                sospechosos.append(m.group(0))
+        for num, unidad in RE_CANTIDAD.findall(texto):
+            if not re.search(rf"\b{re.escape(num)}\s*{re.escape(unidad[:3].lower())}", historia_min):
+                sospechosos.append(f"{num} {unidad}")
+        if sospechosos:
+            unicos = list(dict.fromkeys(sospechosos))[:4]
+            avisos.append(f"{c.get('id')}: posible dato inventado (no está en la historia): " + ", ".join(f"'{s}'" for s in unicos))
+    return avisos
+
+
+def validar(resultado: dict, historia: str = "") -> list[str]:
     """Revisiones baratas sin IA. En la Fase 3 esto crecerá hasta ser tu evaluador."""
     avisos = []
     casos = resultado.get("casos", [])
@@ -263,6 +299,8 @@ def validar(resultado: dict) -> list[str]:
             avisos.append(f"{c.get('id')}: resultado esperado poco verificable.")
         if len(c.get("pasos", [])) == 0:
             avisos.append(f"{c.get('id')}: no tiene pasos.")
+    if historia:
+        avisos.extend(datos_inventados(resultado, historia))
     return avisos
 
 
@@ -363,12 +401,13 @@ def main() -> int:
 
     for archivo in archivos:
         try:
-            resultado = analizar_historia(cliente, archivo.read_text(encoding="utf-8"), proveedor, modo)
+            texto_historia = archivo.read_text(encoding="utf-8")
+            resultado = analizar_historia(cliente, texto_historia, proveedor, modo)
         except (*errores_api, RuntimeError) as e:
             print(f"\n=== {archivo.stem} ===\n  [ERROR] {e}")
             errores += 1
             continue
-        avisos = validar(resultado)
+        avisos = validar(resultado, texto_historia)
         guardar(resultado, archivo.stem, carpeta)
         imprimir_resumen(archivo.stem, resultado, avisos)
 
