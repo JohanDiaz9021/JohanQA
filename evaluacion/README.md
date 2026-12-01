@@ -59,6 +59,32 @@ y pide esperar unas 15 horas), así que no alcanza para una medición completa e
 Si se agota la cuota, `evaluar.py` se detiene, guarda lo avanzado y muestra el comando exacto para
 reanudar sin repetir llamadas. El reporte marca la medición como **incompleta**.
 
+## Plan de 4 días para la capa gratuita (experimento de ambigüedades)
+
+La capa gratuita permite 20 solicitudes por día. El experimento necesita 60 (10 historias no vistas x 3
+repeticiones x 2 variantes). Se reparte alternando la base y la variante **cada día**, para que ambas se midan con el
+modelo en las mismas condiciones. Cada comando retoma donde quedó, así que se repite igual todos los días.
+
+Antes, pon tu clave en un archivo `.env` (ver README) con `GEMINI_API_KEY=...` y `GEMINI_THINKING=1024`.
+
+```bash
+# Día 1 (reserva 2 solicitudes para el agente de pruebas, por eso 9 + 9)
+python agente_pruebas.py --informe-ia
+python evaluar.py --etiqueta base -n 3 --no-vistas --max-llamadas 9 --carpeta evaluacion/resultados/exp_base
+python evaluar.py --etiqueta ambiguedades -n 3 --no-vistas --max-llamadas 9 --carpeta evaluacion/resultados/exp_variante --extras ambiguedades_borde
+
+# Días 2, 3 y 4 (los mismos dos comandos, con 10; el día 4 solo queda 1 solicitud de cada uno)
+python evaluar.py --etiqueta base -n 3 --no-vistas --max-llamadas 10 --carpeta evaluacion/resultados/exp_base
+python evaluar.py --etiqueta ambiguedades -n 3 --no-vistas --max-llamadas 10 --carpeta evaluacion/resultados/exp_variante --extras ambiguedades_borde
+
+# Cuando ambas muestren 30 de 30 corridas completadas:
+python evaluar.py --comparar evaluacion/resultados/exp_base evaluacion/resultados/exp_variante
+```
+
+Con facturación activa se hace todo de una vez quitando `--max-llamadas`. Si la cuota se agota antes de tiempo, el
+script se detiene limpio y se retoma al día siguiente. Mientras una medición esté **parcial**, el reporte y la
+comparación lo avisan: no se concluye nada hasta que ambas estén completas.
+
 ## Qué mide y qué no
 
 - **Mide cobertura:** si el agente propone el caso o la pregunta que se espera.

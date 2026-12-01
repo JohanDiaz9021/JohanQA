@@ -113,11 +113,10 @@ Los tokens de "salida" de Gemini incluyen su pensamiento interno. Casi todo el g
   (1) las ambigüedades suben al menos 10 puntos, (2) el puntaje de casos no baja más de 3 puntos y (3) los avisos de
   datos inventados por corrida no suben más de 1. Si la mejora aparece solo en las vistas, se considera memorización y
   se descarta o se reformula.
-- **Procedimiento:** dos mediciones completas con 3 repeticiones cada una (45 + 45 = 90 solicitudes), mismo modelo,
-  mismo pensamiento (1024) y mismo modo:
-  - A: `python evaluar.py --etiqueta base_n3 -n 3`
-  - B: `python evaluar.py --etiqueta ambiguedades_n3 -n 3 --extras ambiguedades_borde`
-  - Comparar: `python evaluar.py --comparar <carpeta A> <carpeta B>`
+- **Procedimiento (ajustado a la capa gratuita):** solo las 10 historias no vistas (`--no-vistas`), 3 repeticiones por
+  variante, mismo modelo, mismo pensamiento (1024) y mismo modo. Son 60 solicitudes repartidas en 4 días con
+  `--max-llamadas`, alternando base y variante cada día. Los comandos exactos están en `evaluacion/README.md`.
+  Se mide solo en las no vistas porque son las que cuentan para el criterio de éxito.
 - **Limitaciones previstas:** 3 repeticiones dan una estimación, no una certeza; las palabras clave del evaluador pueden
   subestimar sinónimos; y la capa gratuita de Gemini (20 solicitudes por día) no permite hacer esto sin facturación.
 

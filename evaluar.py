@@ -147,7 +147,7 @@ def _por_grupo(por_historia: dict) -> dict:
     return grupos
 
 
-def resumir(registros: list[dict], config: dict) -> dict:
+def resumir(registros: list[dict], config: dict, esperadas: int | None = None) -> dict:
     """registros: [{historia, tipo, run, puntuacion}] solo de corridas exitosas."""
     por_historia: dict[str, dict] = {}
     for nombre in sorted({r["historia"] for r in registros}):
@@ -188,6 +188,7 @@ def resumir(registros: list[dict], config: dict) -> dict:
             "avisos_inventados": _media([x["avisos_inventados"] for x in h]),
             "tokens_salida": _media([x["tokens_salida"] for x in h]),
             "tiempo_min": _media([x.get("tiempo_min") for x in h]),
+            "corridas": {"completadas": len(registros), "esperadas": esperadas or len(registros)},
             "items_inestables": sum(1 for i in todos if 0 < i["tasa"] < 1),
             "items_nunca": sum(1 for i in todos if i["tasa"] == 0),
             "items_total": len(todos),
@@ -284,6 +285,9 @@ def generar_reporte(resumen: dict, fallos: list[str]) -> str:
          f"- **Repeticiones por historia:** {c['repeticiones']} · **Hash del prompt:** `{c['hash_prompt']}` · "
          f"**Hash de plantillas:** `{c['hash_plantillas']}`", "",
          *(["> **Medición incompleta:** %d corridas fallaron; el puntaje cubre solo las historias que terminaron." % len(fallos), ""] if fallos else []),
+         *(["> **Medición parcial:** %d de %d corridas completadas; no se debe comparar hasta completarla." % (
+             g["corridas"]["completadas"], g["corridas"]["esperadas"]), ""]
+           if g.get("corridas") and g["corridas"]["completadas"] < g["corridas"]["esperadas"] else []),
          "## Puntaje global", "",
          f"**{_fmt(g['puntaje'], ' %')}** de lo que un buen QA debería detectar "
          f"(casos: {_fmt(g['puntaje_casos'], ' %')} · ambigüedades: {_fmt(g['puntaje_ambiguedades'], ' %')}).", "",
@@ -343,6 +347,11 @@ def comparar(a: dict, b: dict) -> str:
          fila("Tokens de salida", ga["tokens_salida"], gb["tokens_salida"]),
          fila("Avisos de datos inventados", ga["avisos_inventados"], gb["avisos_inventados"]), "",
          ]
+    avisos = [f"> **Atención:** la medición {nombre} está incompleta ({c['completadas']} de {c['esperadas']} corridas); "
+              "la comparación no es concluyente."
+              for nombre, d in (("A", a), ("B", b)) if (c := d["global"].get("corridas")) and c["completadas"] < c["esperadas"]]
+    if avisos:
+        L = L[:5] + avisos + [""] + L[5:]
     ga_g, gb_g = a.get("por_grupo", {}), b.get("por_grupo", {})
     if ga_g and gb_g:
         L += ["## Historias vistas y no vistas (la mejora creíble es la de las no vistas)", "",
@@ -396,6 +405,7 @@ def generar(args: argparse.Namespace, nombres: list[str]) -> Path:
     fallos: list[str] = []
     total = len(nombres) * args.repeticiones
     hecho = 0
+    llamadas = 0
     cortar = False
     for run in range(1, args.repeticiones + 1):
         if cortar:
@@ -406,7 +416,13 @@ def generar(args: argparse.Namespace, nombres: list[str]) -> Path:
             if destino.exists():
                 print(f"[{hecho}/{total}] {nombre} r{run}: ya existe, se omite")
                 continue
+            if args.max_llamadas and llamadas >= args.max_llamadas:
+                print(f"\nSe alcanzó el máximo de {args.max_llamadas} solicitudes de esta sesión. Para continuar (por ejemplo, "
+                      "mañana), repite el mismo comando: retoma donde quedó sin repetir llamadas.")
+                cortar = True
+                break
             historia = (HISTORIAS_DIR / f"{nombre}.md").read_text(encoding="utf-8")
+            llamadas += 1
             try:
                 resultado = q.analizar_historia(cliente, historia, args.proveedor, args.modo)
             except q.CuotaDiariaAgotada as e:  # reintentar no sirve: se guarda lo avanzado y se corta
@@ -439,12 +455,16 @@ def puntuar_carpeta(carpeta: Path, args: argparse.Namespace, nombres: list[str],
     config = config_actual(args.proveedor, args.modo, max(r["run"] for r in registros), args.etiqueta)
     if config_previa:  # al re-puntuar se conserva la configuración con la que SE GENERÓ
         config = {**config_previa, "reevaluado": config["fecha"], "commit_evaluador": config["commit"]} if reevaluando else config_previa
-    resumen = resumir(registros, config)
+    resumen = resumir(registros, config, esperadas=len(nombres) * int(config.get("repeticiones") or 1))
     (carpeta / "puntaje.json").write_text(json.dumps(resumen, ensure_ascii=False, indent=2), encoding="utf-8")
     REPORTES_DIR.mkdir(parents=True, exist_ok=True)
     ruta = REPORTES_DIR / f"{carpeta.name}.md"
     ruta.write_text(generar_reporte(resumen, fallos_previos), encoding="utf-8")
     g = resumen["global"]
+    corridas = g.get("corridas", {})
+    if corridas.get("completadas", 0) < corridas.get("esperadas", 0):
+        print(f"\nMEDICIÓN PARCIAL: {corridas['completadas']} de {corridas['esperadas']} corridas. "
+              "No compares todavía: espera a completarla.")
     print(f"\nPuntaje global: {g['puntaje']} %  (casos {g['puntaje_casos']} % · ambigüedades {g['puntaje_ambiguedades']} %)")
     print(f"Ítems inestables: {g['items_inestables']} · nunca detectados: {g['items_nunca']} de {g['items_total']}")
     if fallos_previos:
@@ -465,6 +485,9 @@ def main() -> int:
     ap.add_argument("--comparar", nargs=2, type=Path, metavar=("A", "B"), help="Comparar dos mediciones")
     ap.add_argument("--dry-run", action="store_true", help="Valida el conjunto sin llamar a la API")
     ap.add_argument("--extras", help="Variantes del prompt a probar (archivos de prompts/extras/, separados por coma)")
+    ap.add_argument("--max-llamadas", type=int, help="Máximo de solicitudes a la API en esta sesión (para repartir una medición "
+                                                     "grande entre varios días en la capa gratuita)")
+    ap.add_argument("--no-vistas", action="store_true", help="Solo las historias que NO se vieron al diseñar un cambio (calibracion.json)")
     args = ap.parse_args()
     if args.extras is not None:
         os.environ["QA_EXTRAS"] = args.extras
@@ -479,9 +502,13 @@ def main() -> int:
 
     problemas = validar_conjunto()
     nombres = listar_historias(args.solo.split(",") if args.solo else None)
+    if args.no_vistas:
+        vistas = historias_vistas()
+        nombres = [n for n in nombres if n not in vistas]
     if args.dry_run:
         items = sum(len(cargar_esperado(n)["items"]) for n in nombres if (ESPERADOS_DIR / f"{n}.json").exists())
-        print(f"{len(nombres)} historias, {items} ítems esperados. Llamadas a la API: {len(nombres) * args.repeticiones}.")
+        print(f"{len(nombres)} historias, {items} ítems esperados. Llamadas a la API: {len(nombres) * args.repeticiones}"
+              + (f" (máximo {args.max_llamadas} por sesión)" if args.max_llamadas else "") + ".")
         for p in problemas:
             print(f"  [PROBLEMA] {p}")
         print("Conjunto válido." if not problemas else f"{len(problemas)} problemas.")

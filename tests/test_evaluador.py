@@ -189,3 +189,48 @@ def test_comparar_dos_mediciones_muestra_la_diferencia(entorno, monkeypatch, cap
     capsys.readouterr()
     correr("--comparar", str(carpeta_a), str(carpeta_b), monkeypatch=monkeypatch)
     assert "-40.0" in capsys.readouterr().out.replace("−", "-")
+
+
+# ----------------------------------------------------------------------------- repartir una medición en varios días
+def test_el_maximo_de_llamadas_corta_la_sesion_y_se_reanuda_sin_repetir(entorno, monkeypatch, capsys):
+    estado, tmp = entorno
+    carpeta = tmp / "medicion"
+    comun = ("--etiqueta", "t", "-n", "2", "--solo", "E01,E02,E03", "--carpeta", str(carpeta), "--max-llamadas", "2")
+
+    correr(*comun, monkeypatch=monkeypatch)
+    assert estado["llamadas"] == 2 and len(list((carpeta / "crudo").glob("*.json"))) == 2
+    salida = capsys.readouterr().out
+    assert "máximo de 2 solicitudes" in salida and "MEDICIÓN PARCIAL: 2 de 6" in salida
+
+    correr(*comun, monkeypatch=monkeypatch)                                   # al día siguiente
+    correr(*comun, monkeypatch=monkeypatch)
+    assert estado["llamadas"] == 6 and len(list((carpeta / "crudo").glob("*.json"))) == 6      # ninguna repetida
+    assert "MEDICIÓN PARCIAL" not in capsys.readouterr().out.split("máximo de 2 solicitudes")[-1].split("Puntaje global")[-1]
+
+
+def test_la_medicion_parcial_se_marca_en_el_puntaje_y_en_el_reporte(entorno, monkeypatch):
+    estado, tmp = entorno
+    correr("--etiqueta", "t", "-n", "2", "--solo", "E01,E02", "--max-llamadas", "1", monkeypatch=monkeypatch)
+    carpeta = next((tmp / "resultados").iterdir())
+    assert json.loads((carpeta / "puntaje.json").read_text(encoding="utf-8"))["global"]["corridas"] == {"completadas": 1, "esperadas": 4}
+    assert "**Medición parcial:** 1 de 4 corridas" in next((tmp / "reportes").iterdir()).read_text(encoding="utf-8")
+
+
+def test_comparar_avisa_si_alguna_medicion_esta_incompleta(entorno, monkeypatch, capsys):
+    estado, tmp = entorno
+    correr("--etiqueta", "A", "-n", "1", "--solo", "E01,E02", monkeypatch=monkeypatch)
+    carpeta_a = next((tmp / "resultados").iterdir())
+    correr("--etiqueta", "B", "-n", "2", "--solo", "E01,E02", "--max-llamadas", "1", monkeypatch=monkeypatch)
+    carpeta_b = [c for c in (tmp / "resultados").iterdir() if c != carpeta_a][0]
+    capsys.readouterr()
+    correr("--comparar", str(carpeta_a), str(carpeta_b), monkeypatch=monkeypatch)
+    salida = capsys.readouterr().out
+    assert "la medición B está incompleta (1 de 4 corridas)" in salida and "la medición A está incompleta" not in salida
+
+
+def test_no_vistas_deja_solo_las_historias_que_no_se_vieron_al_disenar_el_cambio(monkeypatch, capsys):
+    correr("--dry-run", "--no-vistas", "-n", "3", "--max-llamadas", "10", monkeypatch=monkeypatch)
+    salida = capsys.readouterr().out
+    assert "10 historias" in salida and "Llamadas a la API: 30 (máximo 10 por sesión)" in salida
+    correr("--dry-run", "--no-vistas", "--solo", "E01,E05", monkeypatch=monkeypatch)       # E01 se vio, E05 no
+    assert "1 historias" in capsys.readouterr().out
