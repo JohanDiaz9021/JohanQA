@@ -117,6 +117,7 @@ def puntuar(resultado: dict, esperado: dict, historia: str = "") -> dict:
         "avisos_inventados": len(q.datos_inventados(resultado, historia)) if historia else 0,
         "excede_maximo": bool(maximo and n_casos > maximo),
         "tokens_salida": resultado.get("_uso_tokens", {}).get("salida", 0),
+        "tiempo_min": q.tiempo_total(resultado.get("casos", [])),
         "texto_corrupto": bool(resultado.get("_texto_corrupto")),
     }
 
@@ -147,6 +148,7 @@ def resumir(registros: list[dict], config: dict) -> dict:
             "avisos_inventados": _media([p["avisos_inventados"] for p in punt]),
             "excede_maximo": sum(1 for p in punt if p["excede_maximo"]),
             "tokens_salida": _media([p["tokens_salida"] for p in punt]),
+            "tiempo_min": _media([p.get("tiempo_min", 0) for p in punt]),
             "items": tasas,
         }
     h = list(por_historia.values())
@@ -165,6 +167,7 @@ def resumir(registros: list[dict], config: dict) -> dict:
             "casos": _media([x["casos"] for x in h]),
             "avisos_inventados": _media([x["avisos_inventados"] for x in h]),
             "tokens_salida": _media([x["tokens_salida"] for x in h]),
+            "tiempo_min": _media([x.get("tiempo_min") for x in h]),
             "items_inestables": sum(1 for i in todos if 0 < i["tasa"] < 1),
             "items_nunca": sum(1 for i in todos if i["tasa"] == 0),
             "items_total": len(todos),
@@ -262,17 +265,19 @@ def generar_reporte(resumen: dict, fallos: list[str]) -> str:
          f"(casos: {_fmt(g['puntaje_casos'], ' %')} · ambigüedades: {_fmt(g['puntaje_ambiguedades'], ' %')}).", "",
          f"- Casos por historia (promedio): {_fmt(g['casos'])} · Tokens de salida (promedio): {_fmt(g['tokens_salida'])}",
          f"- Avisos de datos inventados por corrida (promedio): {_fmt(g['avisos_inventados'])}",
+         f"- Tiempo estimado de ejecución por historia (promedio): {q.minutos_a_texto(g['tiempo_min']) if g.get('tiempo_min') else '—'}",
          f"- Ítems detectados de forma inestable (a veces sí, a veces no): {g['items_inestables']} de {g['items_total']}",
          f"- Ítems que nunca se detectaron: {g['items_nunca']} de {g['items_total']}", "",
          "## Por tipo de historia", "", "| Tipo | Historias | Puntaje |", "|---|---|---|"]
     for tipo, d in resumen["por_tipo"].items():
         L.append(f"| {tipo} | {d['historias']} | {_fmt(d['puntaje'], ' %')} |")
     L += ["", "## Por historia", "",
-          "| Historia | Puntaje | Rango | Casos | Ambigüedades % | Avisos | Tokens |", "|---|---|---|---|---|---|---|"]
+          "| Historia | Puntaje | Rango | Casos | Ambigüedades % | Avisos | Tokens | Tiempo est. |", "|---|---|---|---|---|---|---|---|"]
     for n, h in resumen["por_historia"].items():
         extra = " ⚠ excede el máximo" if h["excede_maximo"] else ""
         L.append(f"| {n} | {_fmt(h['puntaje'], ' %')} | {h['puntaje_min']}–{h['puntaje_max']} | {_fmt(h['casos'])}{extra} "
-                 f"| {_fmt(h['puntaje_ambiguedades'], ' %')} | {_fmt(h['avisos_inventados'])} | {_fmt(h['tokens_salida'])} |")
+                 f"| {_fmt(h['puntaje_ambiguedades'], ' %')} | {_fmt(h['avisos_inventados'])} | {_fmt(h['tokens_salida'])} "
+                 f"| {q.minutos_a_texto(h['tiempo_min']) if h.get('tiempo_min') else '—'} |")
     nunca = [(n, i, d) for n, h in resumen["por_historia"].items() for i, d in h["items"].items() if d["tasa"] == 0]
     nunca.sort(key=lambda x: -PESOS[x[2]["importancia"]])
     L += ["", "## Lo que el agente nunca detectó", ""]

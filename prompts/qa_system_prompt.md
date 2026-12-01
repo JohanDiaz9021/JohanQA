@@ -60,6 +60,18 @@ Historia: "Como cliente quiero aplicar un cupón de descuento al carrito."
 - Resultado esperado: respuesta 422 con el mensaje "El cupón ha vencido"; el
   total del carrito no cambia.
 
+# Tiempo estimado
+
+Para cada caso estima en minutos (`tiempo_estimado_min`) cuánto tarda una persona de QA en
+ejecutarlo a mano: preparar los datos, hacer los pasos, verificar y anotar el resultado.
+Sé realista y no infles los tiempos:
+
+- Validación simple (un campo, un mensaje, una respuesta): 2 a 5 minutos.
+- Flujo de varios pasos o con datos de apoyo: 5 a 10 minutos.
+- Seguridad, concurrencia o datos difíciles de preparar: 10 a 20 minutos.
+- Solo si el caso obliga a esperar (por ejemplo, un bloqueo de 15 minutos) puede pasar de 20,
+  y la espera debe aparecer en los pasos. Nunca más de 60.
+
 # Formato de salida
 
 Responde siempre usando la herramienta `registrar_casos_de_prueba`.

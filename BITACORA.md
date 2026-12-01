@@ -62,6 +62,17 @@ Los tokens de "salida" de Gemini incluyen su pensamiento interno. Casi todo el g
 - **Límites conocidos:** solo detecta tres tipos de dato (rutas, archivos, cifras con unidad). No detecta otros inventos, como nombres de roles o textos de mensajes. Es un aviso para revisión humana, no un bloqueo.
 - **Conclusión:** mantener. El prompt reduce los datos inventados y el código los hace visibles: dos capas. Es la semilla del evaluador de la Fase 3.
 
+## Cambio · Tiempo estimado por caso (pendiente de medir con el modelo real)
+- **Cambio:** campo `tiempo_estimado_min` en cada caso, regla de escala realista en el prompt base, tiempos fijos
+  en las plantillas, aviso en `validar()` si un caso supera 60 min o el tiempo no es válido, total en la
+  interfaz y en el Excel (con margen sugerido del 25 %, supuesto ajustable).
+- **Motivo:** responder "¿cuánto tiempo estimas para las pruebas?" con un número defendible. La regla de
+  diseño es que sea realista: una prueba simple no debe estimarse en horas.
+- **Verificado sin API:** plantillas (24 casos de 4 campos = 1 h 12 min), validación, Excel y interfaz.
+- **Pendiente:** correr con Gemini y revisar si respeta la escala. El prompt base cambió, así que el hash
+  del prompt de las mediciones anteriores ya no es el mismo; para comparar la cobertura del evaluador
+  antes y después de este cambio hay que medir ambas versiones.
+
 ---
 
 ## Aprendizajes

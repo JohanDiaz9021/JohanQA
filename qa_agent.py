@@ -76,10 +76,15 @@ HERRAMIENTA_CASOS = {
                         "datos_prueba": {"type": "string"},
                         "resultado_esperado": {"type": "string"},
                         "criterio_relacionado": {"type": "string"},
+                        "tiempo_estimado_min": {
+                            "type": "integer",
+                            "description": "Minutos que tarda una persona en ejecutar el caso a mano. Realista: 2 a 5 si es simple.",
+                        },
                     },
                     "required": [
                         "id", "titulo", "tipo", "capa", "prioridad", "precondiciones",
                         "pasos", "datos_prueba", "resultado_esperado", "criterio_relacionado",
+                        "tiempo_estimado_min",
                     ],
                 },
             },
@@ -296,10 +301,34 @@ def datos_inventados(resultado: dict, historia: str) -> list[str]:
     return avisos
 
 
+TIEMPO_MAXIMO_MIN = 60  # más que esto en un solo caso casi siempre es un tiempo inflado
+
+
+def minutos_a_texto(minutos: float) -> str:
+    """90 -> '1 h 30 min'; 45 -> '45 min'."""
+    minutos = int(round(minutos))
+    horas, resto = divmod(minutos, 60)
+    if horas and resto:
+        return f"{horas} h {resto} min"
+    return f"{horas} h" if horas else f"{resto} min"
+
+
+def tiempo_total(casos: list[dict]) -> int:
+    return sum(int(c.get("tiempo_estimado_min") or 0) for c in casos)
+
+
 def validar(resultado: dict, historia: str = "") -> list[str]:
     """Revisiones baratas sin IA. En la Fase 3 esto crecerá hasta ser tu evaluador."""
     avisos = []
     casos = resultado.get("casos", [])
+    for c in casos:
+        tiempo = c.get("tiempo_estimado_min")
+        if tiempo is None or tiempo == "":
+            continue  # resultados antiguos sin estimación
+        if not isinstance(tiempo, (int, float)) or tiempo <= 0:
+            avisos.append(f"{c.get('id')}: el tiempo estimado ({tiempo}) no es válido.")
+        elif tiempo > TIEMPO_MAXIMO_MIN:
+            avisos.append(f"{c.get('id')}: tiempo estimado de {tiempo} min es excesivo; revísalo (máximo razonable: {TIEMPO_MAXIMO_MIN}).")
     if not casos:
         avisos.append("No se generó ningún caso.")
     ids = [c.get("id") for c in casos]
@@ -329,7 +358,7 @@ def guardar(resultado: dict, nombre: str, carpeta: Path) -> None:
     )
     columnas = [
         "id", "titulo", "tipo", "capa", "prioridad", "precondiciones",
-        "pasos", "datos_prueba", "resultado_esperado", "criterio_relacionado", "origen",
+        "pasos", "datos_prueba", "resultado_esperado", "criterio_relacionado", "tiempo_estimado_min", "origen",
     ]
     # utf-8-sig para que Excel muestre bien las tildes
     with open(carpeta / f"{nombre}.csv", "w", newline="", encoding="utf-8-sig") as f:
@@ -358,6 +387,9 @@ def imprimir_resumen(nombre: str, resultado: dict, avisos: list[str]) -> None:
             print(f"  - {a['pregunta']}")
     for aviso in avisos:
         print(f"  [AVISO] {aviso}")
+    total = tiempo_total(casos)
+    if total:
+        print(f"Tiempo estimado de ejecución manual: {minutos_a_texto(total)} ({len(casos)} casos)")
     uso = resultado.get("_uso_tokens")
     if uso:
         print(f"Tokens: {uso['entrada']} entrada / {uso['salida']} salida")

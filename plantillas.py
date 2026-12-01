@@ -13,6 +13,14 @@ SIN_5XX_WEB = "La pantalla no se rompe ni muestra un error técnico"
 SIN_5XX_API = "La API no responde 5xx"
 VER_SPEC = "si la historia no define esta regla, registrarlo como ambigüedad"
 
+# Minutos que tarda una persona en ejecutar cada caso de plantilla a mano (estimación fija, sin IA).
+TIEMPOS = {
+    "vacio": 2, "espacios": 2, "muy_largo": 3, "unicode": 3, "xss": 4, "sqli": 4, "email_formato": 3,
+    "num_cero": 2, "num_negativo": 2, "num_texto": 2, "num_enorme": 3, "num_decimales": 3,
+    "fecha_inexistente": 3, "fecha_bisiesto": 3, "pwd_visible": 3,
+    "doble_clic": 4, "atras": 3, "recargar": 3, "teclado": 6, "movil": 6,
+}
+
 # Cada plantilla: (clave, título, tipo, prioridad, valor de prueba, resultado esperado, tipos de campo a los que aplica)
 PLANTILLAS = [
     ("vacio", "{campo}: vacío", "negativo", "alta", "(vacío)",
@@ -157,6 +165,7 @@ def expandir_campos(campos: list[dict], capa_historia: str = "") -> list[dict]:
                 "datos_prueba": f"{nombre} = {valor}",
                 "resultado_esperado": esperado.format(sin5xx=sin5xx),
                 "criterio_relacionado": "Ninguno (plantilla estándar)",
+                "tiempo_estimado_min": TIEMPOS[clave],
                 "origen": "plantilla",
             })
     if capa_historia in ("web", "ambas"):
@@ -173,6 +182,7 @@ def expandir_campos(campos: list[dict], capa_historia: str = "") -> list[dict]:
                 "datos_prueba": "Datos válidos del flujo principal",
                 "resultado_esperado": esperado,
                 "criterio_relacionado": "Ninguno (plantilla estándar)",
+                "tiempo_estimado_min": TIEMPOS[clave],
                 "origen": "plantilla",
             })
     for i, caso in enumerate(casos, 1):

@@ -24,7 +24,7 @@ NUEVA = "Pegar una historia nueva"
 COLOR_PRIORIDAD = {"alta": "red", "media": "orange", "baja": "green"}
 COLUMNAS = [
     "incluir", "id", "titulo", "tipo", "capa", "prioridad", "precondiciones",
-    "pasos", "datos_prueba", "resultado_esperado", "criterio_relacionado", "origen",
+    "pasos", "datos_prueba", "resultado_esperado", "criterio_relacionado", "tiempo_estimado_min", "origen",
 ]
 
 st.set_page_config(page_title="Agente QA", page_icon=":material/science:", layout="wide")
@@ -42,17 +42,20 @@ def casos_a_tabla(casos: list[dict]) -> pd.DataFrame:
         fila["pasos"] = "\n".join(c.get("pasos", []))
         fila["incluir"] = True
         filas.append(fila)
-    return pd.DataFrame(filas, columns=COLUMNAS)
+    tabla = pd.DataFrame(filas, columns=COLUMNAS)
+    tabla["tiempo_estimado_min"] = pd.to_numeric(tabla["tiempo_estimado_min"], errors="coerce")  # casos antiguos: vacío
+    return tabla
 
 
 def tabla_a_casos(tabla: pd.DataFrame, solo_incluidos: bool = True) -> list[dict]:
     """Casos revisados (por defecto solo los marcados 'incluir'), con los textos editados."""
     casos = []
-    for _, fila in tabla.fillna("").iterrows():
+    for _, fila in tabla.astype(object).fillna("").iterrows():
         if solo_incluidos and not fila["incluir"]:
             continue
         caso = {k: fila[k] for k in COLUMNAS if k != "incluir"}
         caso["pasos"] = [p.strip() for p in str(fila["pasos"]).splitlines() if p.strip()]
+        caso["tiempo_estimado_min"] = int(fila["tiempo_estimado_min"]) if str(fila["tiempo_estimado_min"]).strip() not in ("", "nan") else 0
         if not str(caso["origen"]).strip():
             caso["origen"] = "manual"  # fila agregada por la persona
         casos.append(caso)
@@ -133,11 +136,13 @@ if resultado:
     casos_ia = resultado.get("casos", [])
     n_plantilla = sum(1 for c in casos_ia if c.get("origen") == "plantilla")
     uso = resultado.get("_uso_tokens", {})
-    c1, c2, c3, c4 = st.columns(4)
+    c1, c2, c3, c4, c5 = st.columns(5)
     c1.metric("Casos propuestos", len(casos_ia))
     c2.metric("De plantilla (sin IA)", n_plantilla)
     c3.metric("Ambigüedades", len(resultado.get("ambiguedades", [])))
-    c4.metric("Tokens salida", f"{uso.get('salida', 0):,}".replace(",", "."))
+    c4.metric("Tiempo estimado", q.minutos_a_texto(q.tiempo_total(casos_ia)) if q.tiempo_total(casos_ia) else "—",
+              help="Ejecución manual de todos los casos propuestos por una persona.")
+    c5.metric("Tokens salida", f"{uso.get('salida', 0):,}".replace(",", "."))
 
     for aviso in st.session_state.get("avisos", []):
         st.warning(aviso, icon=":material/warning:")
@@ -177,11 +182,19 @@ if resultado:
             "datos_prueba": st.column_config.TextColumn("Datos de prueba"),
             "resultado_esperado": st.column_config.TextColumn("Resultado esperado", width="large"),
             "criterio_relacionado": st.column_config.TextColumn("Criterio"),
+            "tiempo_estimado_min": st.column_config.NumberColumn(
+                "Min", min_value=1, max_value=240, step=1, format="%d", width="small",
+                help="Minutos que tarda una persona en ejecutar el caso a mano. Puedes ajustarlo.",
+            ),
             "origen": st.column_config.TextColumn("Origen", disabled=True, width="small"),
         },
     )
     casos_revisados = tabla_a_casos(editado)
-    st.write(f"**{len(casos_revisados)}** casos incluidos de {len(editado)}.")
+    minutos = q.tiempo_total(casos_revisados)
+    st.write(
+        f"**{len(casos_revisados)}** casos incluidos de {len(editado)}"
+        + (f" · **tiempo estimado de ejecución: {q.minutos_a_texto(minutos)}**" if minutos else "")
+    )
 
     # ---------------------------------------------------------------- caso completo
     st.subheader("Ver un caso completo")
@@ -202,6 +215,8 @@ if resultado:
                     st.badge(f"prioridad {caso['prioridad']}", color=COLOR_PRIORIDAD.get(str(caso["prioridad"]), "gray"))
                 if caso["capa"]:
                     st.badge(str(caso["capa"]), color="gray")
+                if caso["tiempo_estimado_min"]:
+                    st.badge(f"{caso['tiempo_estimado_min']} min", icon=":material/schedule:", color="gray")
                 st.badge("plantilla" if caso["origen"] == "plantilla" else str(caso["origen"] or "manual"), color="violet")
             st.markdown("**Precondiciones**")
             st.write(caso["precondiciones"] or "—")

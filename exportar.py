@@ -9,6 +9,8 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
+from qa_agent import minutos_a_texto, tiempo_total
+
 COLUMNAS_CASOS = [
     # (clave, encabezado, ancho)
     ("id", "ID", 9),
@@ -21,9 +23,11 @@ COLUMNAS_CASOS = [
     ("datos_prueba", "Datos de prueba", 30),
     ("resultado_esperado", "Resultado esperado", 48),
     ("criterio_relacionado", "Criterio relacionado", 28),
+    ("tiempo_estimado_min", "Tiempo (min)", 12),
     ("origen", "Origen", 11),
 ]
 
+MARGEN_REPORTE = 0.25  # supuesto: tiempo extra para reportar defectos y repetir pruebas fallidas
 COLOR_ENCABEZADO = "1F3864"
 COLOR_PRIORIDAD = {"alta": "F8CBAD", "media": "FFE699", "baja": "C6E0B4"}
 BORDE = Border(*(Side(style="thin", color="BFBFBF"),) * 4)
@@ -60,12 +64,16 @@ def a_excel(resultado: dict, casos: list[dict], nombre_historia: str = "") -> by
     h.column_dimensions["A"].width = 26
     h.column_dimensions["B"].width = 90
     por_prioridad = {p: sum(1 for c in casos if c.get("prioridad") == p) for p in ("alta", "media", "baja")}
+    total_min = tiempo_total(casos)
     filas = [
         ("Historia", nombre_historia or "(sin nombre)"),
         ("Generado", datetime.now().strftime("%Y-%m-%d %H:%M")),
         ("Resumen del agente", resultado.get("resumen", "")),
         ("Capa", resultado.get("capa", "")),
         ("Casos incluidos", len(casos)),
+        ("Tiempo estimado de ejecución", f"{minutos_a_texto(total_min)} ({total_min} min), ejecución manual por una persona"),
+        (f"Con margen del {round(MARGEN_REPORTE * 100)} %", f"{minutos_a_texto(total_min * (1 + MARGEN_REPORTE))}: "
+         "supuesto para reportar defectos y repetir pruebas fallidas; ajústalo según tu equipo"),
         ("  prioridad alta", por_prioridad["alta"]),
         ("  prioridad media", por_prioridad["media"]),
         ("  prioridad baja", por_prioridad["baja"]),
@@ -86,6 +94,8 @@ def a_excel(resultado: dict, casos: list[dict], nombre_historia: str = "") -> by
             valor = caso.get(clave, "")
             if clave == "pasos":
                 valor = _texto_pasos(valor)
+            elif clave == "tiempo_estimado_min":
+                valor = int(valor) if str(valor).strip().isdigit() else None
             celda = h.cell(row=r, column=c, value=valor)
             celda.alignment = Alignment(wrap_text=True, vertical="top")
             celda.border = BORDE
@@ -94,6 +104,15 @@ def a_excel(resultado: dict, casos: list[dict], nombre_historia: str = "") -> by
             col = [k for k, _, _ in COLUMNAS_CASOS].index("prioridad") + 1
             h.cell(row=r, column=col).fill = PatternFill("solid", fgColor=COLOR_PRIORIDAD[prioridad])
     h.auto_filter.ref = f"A1:{get_column_letter(len(COLUMNAS_CASOS))}{max(len(casos) + 1, 2)}"
+    if casos:  # fila de total con fórmula: se recalcula si editas los tiempos en Excel
+        col_t = [k for k, _, _ in COLUMNAS_CASOS].index("tiempo_estimado_min") + 1
+        letra = get_column_letter(col_t)
+        fila_total = len(casos) + 2
+        etiqueta = h.cell(row=fila_total, column=col_t - 1, value="TOTAL (min)")
+        etiqueta.font = Font(bold=True)
+        etiqueta.alignment = Alignment(horizontal="right")
+        suma = h.cell(row=fila_total, column=col_t, value=f"=SUM({letra}2:{letra}{len(casos) + 1})")
+        suma.font = Font(bold=True)
 
     # --- Ambigüedades ---
     h = libro.create_sheet("Ambigüedades")
