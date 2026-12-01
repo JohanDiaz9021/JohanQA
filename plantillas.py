@@ -68,6 +68,40 @@ PLANTILLAS = [
 ]
 
 
+# Casos de usabilidad web: se agregan siempre que la historia tenga interfaz web.
+# (clave, título, tipo, prioridad, pasos, resultado esperado)
+PLANTILLAS_WEB = [
+    ("doble_clic", "Doble clic rápido en el botón de enviar", "concurrencia", "alta",
+     ["Completar el formulario con datos válidos.",
+      "Hacer doble clic rápido en el botón principal de envío.",
+      "Revisar el resultado en pantalla y, si es posible, las peticiones de red o los registros creados."],
+     "La acción se ejecuta una sola vez: no se crean registros duplicados ni aparecen errores; "
+     "el botón se deshabilita o ignora el segundo clic mientras procesa."),
+    ("atras", "Botón Atrás del navegador tras completar el flujo", "usabilidad", "media",
+     ["Completar el flujo principal hasta ver el resultado final.",
+      "Presionar el botón Atrás del navegador.",
+      "Observar la pantalla mostrada e intentar volver a enviar."],
+     "No se reenvía el formulario ni se duplica la acción; no se expone información privada si la sesión "
+     "ya no corresponde; la pantalla no muestra errores técnicos."),
+    ("recargar", "Recargar la página después de enviar", "usabilidad", "media",
+     ["Completar el flujo principal hasta ver el resultado final.",
+      "Recargar la página (F5).",
+      "Revisar el estado de la pantalla y de los datos."],
+     "No se duplica la acción ni se reenvían datos sin aviso; la pantalla se muestra en un estado coherente."),
+    ("teclado", "Completar y enviar solo con el teclado", "usabilidad", "media",
+     ["Abrir la pantalla sin usar el mouse.",
+      "Recorrer los campos con Tab y completarlos; enviar con Enter.",
+      "Observar el orden del foco y si se distingue visualmente."],
+     "Todos los campos y botones son alcanzables con Tab en orden lógico, el foco es visible "
+     "y Enter envía el formulario."),
+    ("movil", "Visualización en pantalla móvil (375 px de ancho)", "usabilidad", "baja",
+     ["Abrir la pantalla con un ancho de 375 px (herramientas de desarrollador o un celular).",
+      "Completar y enviar el formulario.",
+      "Revisar el diseño en pantalla."],
+     "No hay desplazamiento horizontal, ningún texto o botón queda cortado y todos los controles se pueden usar."),
+]
+
+
 def _pasos(capa: str, campo: str, contexto: str, valor: str) -> list[str]:
     donde = f" en {contexto}" if contexto else ""
     if capa == "api":
@@ -83,8 +117,8 @@ def _pasos(capa: str, campo: str, contexto: str, valor: str) -> list[str]:
     ]
 
 
-def expandir_campos(campos: list[dict]) -> list[dict]:
-    """Convierte la lista de campos declarada por la IA en casos de prueba estándar."""
+def expandir_campos(campos: list[dict], capa_historia: str = "") -> list[dict]:
+    """Convierte los campos declarados por la IA (y, si la historia es web, la usabilidad web) en casos estándar."""
     casos = []
     for campo in campos:
         nombre = campo.get("nombre", "campo")
@@ -105,6 +139,22 @@ def expandir_campos(campos: list[dict]) -> list[dict]:
                 "pasos": _pasos(capa, nombre, contexto, valor),
                 "datos_prueba": f"{nombre} = {valor}",
                 "resultado_esperado": esperado.format(sin5xx=sin5xx),
+                "criterio_relacionado": "Ninguno (plantilla estándar)",
+                "origen": "plantilla",
+            })
+    if capa_historia in ("web", "ambas"):
+        contexto = next((c.get("contexto", "") for c in campos if c.get("capa") == "web"), "")
+        donde = f" en {contexto}" if contexto else ""
+        for clave, titulo, t_caso, prioridad, pasos, esperado in PLANTILLAS_WEB:
+            casos.append({
+                "titulo": titulo,
+                "tipo": t_caso,
+                "capa": "web",
+                "prioridad": prioridad,
+                "precondiciones": f"Pantalla web{donde} disponible y datos válidos para completarla.",
+                "pasos": pasos,
+                "datos_prueba": "Datos válidos del flujo principal",
+                "resultado_esperado": esperado,
                 "criterio_relacionado": "Ninguno (plantilla estándar)",
                 "origen": "plantilla",
             })

@@ -196,7 +196,7 @@ def combinar_casos(resultado: dict, modo: str) -> dict:
     for caso in resultado.get("casos", []):
         caso["origen"] = "ia"
     if modo == "hibrido":
-        resultado["casos"] = resultado.get("casos", []) + expandir_campos(resultado.get("campos", []))
+        resultado["casos"] = resultado.get("casos", []) + expandir_campos(resultado.get("campos", []), resultado.get("capa", ""))
     return resultado
 
 
