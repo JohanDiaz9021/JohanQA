@@ -63,15 +63,17 @@ Los tokens de "salida" de Gemini incluyen su pensamiento interno. Casi todo el g
 - **Conclusión:** mantener. El prompt reduce los datos inventados y el código los hace visibles: dos capas. Es la semilla del evaluador de la Fase 3.
 
 ## Cambio · Tiempo estimado por caso (pendiente de medir con el modelo real)
-- **Cambio:** campo `tiempo_estimado_min` en cada caso, regla de escala realista en el prompt base, tiempos fijos
-  en las plantillas, aviso en `validar()` si un caso supera 60 min o el tiempo no es válido, total en la
-  interfaz y en el Excel (con margen sugerido del 25 %, supuesto ajustable).
-- **Motivo:** responder "¿cuánto tiempo estimas para las pruebas?" con un número defendible. La regla de
-  diseño es que sea realista: una prueba simple no debe estimarse en horas.
-- **Verificado sin API:** plantillas (24 casos de 4 campos = 1 h 12 min), validación, Excel y interfaz.
-- **Pendiente:** correr con Gemini y revisar si respeta la escala. El prompt base cambió, así que el hash
-  del prompt de las mediciones anteriores ya no es el mismo; para comparar la cobertura del evaluador
-  antes y después de este cambio hay que medir ambas versiones.
+- **Cambio:** cada caso lleva `complejidad` (fácil, media o compleja). La IA solo clasifica y el código asigna los
+  minutos con una tabla fija: 15, 30 y 60. Las plantillas llevan su nivel en código. El total se muestra en la
+  interfaz (se recalcula al editar) y en el Excel (con fórmula y un margen sugerido del 25 %, supuesto ajustable).
+- **Decisión de diseño:** primero la IA estimaba minutos sueltos (escala 2 a 60). Se cambió a tres niveles fijos
+  porque es más consistente, más fácil de defender ante un jefe y deja la regla en código y no en el modelo.
+- **Efecto a tener en cuenta:** con esta escala, 4 campos más la usabilidad web (24 casos de plantilla, 18 fáciles
+  y 6 medios) suman 7 h 30 min; con la escala anterior eran 1 h 12 min. Los 15 minutos de "fácil" incluyen
+  preparar, ejecutar y documentar. Si resulta alto para casos triviales, se ajusta en un solo lugar.
+- **Verificado sin API:** mapeo de complejidad a minutos, plantillas, validación, Excel e interfaz.
+- **Pendiente:** correr con Gemini y revisar si clasifica con honestidad (que lo simple vaya como fácil). El prompt
+  base cambió, así que el hash del prompt de las mediciones anteriores ya no coincide.
 
 ---
 

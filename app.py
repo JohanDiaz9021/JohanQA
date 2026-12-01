@@ -24,7 +24,7 @@ NUEVA = "Pegar una historia nueva"
 COLOR_PRIORIDAD = {"alta": "red", "media": "orange", "baja": "green"}
 COLUMNAS = [
     "incluir", "id", "titulo", "tipo", "capa", "prioridad", "precondiciones",
-    "pasos", "datos_prueba", "resultado_esperado", "criterio_relacionado", "tiempo_estimado_min", "origen",
+    "pasos", "datos_prueba", "resultado_esperado", "criterio_relacionado", "complejidad", "tiempo_estimado_min", "origen",
 ]
 
 st.set_page_config(page_title="Agente QA", page_icon=":material/science:", layout="wide")
@@ -55,7 +55,8 @@ def tabla_a_casos(tabla: pd.DataFrame, solo_incluidos: bool = True) -> list[dict
             continue
         caso = {k: fila[k] for k in COLUMNAS if k != "incluir"}
         caso["pasos"] = [p.strip() for p in str(fila["pasos"]).splitlines() if p.strip()]
-        caso["tiempo_estimado_min"] = int(fila["tiempo_estimado_min"]) if str(fila["tiempo_estimado_min"]).strip() not in ("", "nan") else 0
+        # La complejidad es lo que se edita; los minutos salen de la tabla fija (15 / 30 / 60)
+        caso["tiempo_estimado_min"] = q.TIEMPO_POR_COMPLEJIDAD.get(str(fila["complejidad"]), 0)
         if not str(caso["origen"]).strip():
             caso["origen"] = "manual"  # fila agregada por la persona
         casos.append(caso)
@@ -182,10 +183,11 @@ if resultado:
             "datos_prueba": st.column_config.TextColumn("Datos de prueba"),
             "resultado_esperado": st.column_config.TextColumn("Resultado esperado", width="large"),
             "criterio_relacionado": st.column_config.TextColumn("Criterio"),
-            "tiempo_estimado_min": st.column_config.NumberColumn(
-                "Min", min_value=1, max_value=240, step=1, format="%d", width="small",
-                help="Minutos que tarda una persona en ejecutar el caso a mano. Puedes ajustarlo.",
+            "complejidad": st.column_config.SelectboxColumn(
+                "Complejidad", options=list(q.TIEMPO_POR_COMPLEJIDAD), width="medium", default="media",
+                help="Fácil = 15 min · Media = 30 min · Compleja = 60 min (ejecución manual de una persona).",
             ),
+            "tiempo_estimado_min": None,  # oculta: se calcula a partir de la complejidad
             "origen": st.column_config.TextColumn("Origen", disabled=True, width="small"),
         },
     )
@@ -216,7 +218,8 @@ if resultado:
                 if caso["capa"]:
                     st.badge(str(caso["capa"]), color="gray")
                 if caso["tiempo_estimado_min"]:
-                    st.badge(f"{caso['tiempo_estimado_min']} min", icon=":material/schedule:", color="gray")
+                    st.badge(f"{caso['complejidad'] or 'sin clasificar'} · {caso['tiempo_estimado_min']} min",
+                             icon=":material/schedule:", color="gray")
                 st.badge("plantilla" if caso["origen"] == "plantilla" else str(caso["origen"] or "manual"), color="violet")
             st.markdown("**Precondiciones**")
             st.write(caso["precondiciones"] or "—")

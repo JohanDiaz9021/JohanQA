@@ -23,6 +23,7 @@ COLUMNAS_CASOS = [
     ("datos_prueba", "Datos de prueba", 30),
     ("resultado_esperado", "Resultado esperado", 48),
     ("criterio_relacionado", "Criterio relacionado", 28),
+    ("complejidad", "Complejidad", 13),
     ("tiempo_estimado_min", "Tiempo (min)", 12),
     ("origen", "Origen", 11),
 ]
@@ -71,7 +72,8 @@ def a_excel(resultado: dict, casos: list[dict], nombre_historia: str = "") -> by
         ("Resumen del agente", resultado.get("resumen", "")),
         ("Capa", resultado.get("capa", "")),
         ("Casos incluidos", len(casos)),
-        ("Tiempo estimado de ejecución", f"{minutos_a_texto(total_min)} ({total_min} min), ejecución manual por una persona"),
+        ("Tiempo estimado de ejecución", f"{minutos_a_texto(total_min)} ({total_min} min), ejecución manual por una persona. "
+                                         "Escala: fácil 15 min, media 30 min, compleja 60 min por caso"),
         (f"Con margen del {round(MARGEN_REPORTE * 100)} %", f"{minutos_a_texto(total_min * (1 + MARGEN_REPORTE))}: "
          "supuesto para reportar defectos y repetir pruebas fallidas; ajústalo según tu equipo"),
         ("  prioridad alta", por_prioridad["alta"]),

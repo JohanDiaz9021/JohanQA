@@ -85,17 +85,24 @@ Antes de abrirla, configura la clave del proveedor (ver Instalación).
 
 ### Tiempo estimado de ejecución
 
-Cada caso lleva `tiempo_estimado_min`: lo que tarda una persona en ejecutarlo a mano (preparar,
-hacer los pasos, verificar y anotar). La IA estima los casos propios con una escala realista
-(validación simple 2 a 5 min, flujo de varios pasos 5 a 10, seguridad o concurrencia 10 a 20) y los
-casos de plantilla llevan tiempos fijos definidos en código. La interfaz muestra el total, que se
-recalcula si editas o descartas casos, y el Excel incluye la columna, un total con fórmula y, en el
-resumen, el tiempo total y un margen sugerido del 25 % (supuesto ajustable en `exportar.py`) para
-reportar defectos y repetir pruebas. Es una estimación para planificar, no una medición.
+Cada caso se clasifica en **complejidad** y el código convierte el nivel en minutos con una tabla fija
+(`TIEMPO_POR_COMPLEJIDAD` en `plantillas.py`):
+
+| Complejidad | Tiempo | Ejemplo |
+|---|---|---|
+| fácil | 15 min | una validación simple: un campo, un mensaje, una respuesta |
+| media | 30 min | flujo de varios pasos, varias precondiciones o verificaciones |
+| compleja | 60 min | seguridad, concurrencia, integración o esperas largas |
+
+La IA solo clasifica (no inventa minutos) y los casos de plantilla llevan su nivel fijo en código. En la
+interfaz la complejidad se edita en la tabla y el total se recalcula en vivo; el Excel incluye las
+columnas de complejidad y tiempo, un total con fórmula y, en el resumen, el tiempo total más un margen
+sugerido del 25 % (supuesto ajustable en `exportar.py`) para reportar defectos y repetir pruebas.
+Es una estimación para planificar, no una medición.
 
 ### Validaciones en código (sin IA)
 
-Después de generar, `validar()` avisa de: casos sin pasos, tiempos de ejecución irreales (más de 60 min por caso), IDs repetidos, falta de
+Después de generar, `validar()` avisa de: casos sin pasos, complejidades no válidas, IDs repetidos, falta de
 casos felices o negativos, resultados esperados vagos, texto dañado (Gemini a veces
 cambia tildes por saltos de línea y se repite la llamada automáticamente) y
 **posibles datos inventados** (endpoints, nombres de archivo o cifras que la

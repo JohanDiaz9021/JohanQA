@@ -60,17 +60,17 @@ Historia: "Como cliente quiero aplicar un cupón de descuento al carrito."
 - Resultado esperado: respuesta 422 con el mensaje "El cupón ha vencido"; el
   total del carrito no cambia.
 
-# Tiempo estimado
+# Complejidad de ejecución
 
-Para cada caso estima en minutos (`tiempo_estimado_min`) cuánto tarda una persona de QA en
-ejecutarlo a mano: preparar los datos, hacer los pasos, verificar y anotar el resultado.
-Sé realista y no infles los tiempos:
+Clasifica cada caso en `complejidad` según cuánto trabajo le da a una persona de QA ejecutarlo a mano
+(preparar datos, hacer los pasos, verificar y anotar el resultado). No inventes minutos: el sistema
+asigna el tiempo según el nivel.
 
-- Validación simple (un campo, un mensaje, una respuesta): 2 a 5 minutos.
-- Flujo de varios pasos o con datos de apoyo: 5 a 10 minutos.
-- Seguridad, concurrencia o datos difíciles de preparar: 10 a 20 minutos.
-- Solo si el caso obliga a esperar (por ejemplo, un bloqueo de 15 minutos) puede pasar de 20,
-  y la espera debe aparecer en los pasos. Nunca más de 60.
+- `facil` (15 min): una validación simple, un campo, un mensaje o una respuesta, con datos fáciles de preparar.
+- `media` (30 min): un flujo de varios pasos, varias precondiciones o datos de apoyo, o varias verificaciones.
+- `compleja` (60 min): seguridad, concurrencia, integración entre sistemas, datos difíciles de preparar o esperas largas.
+
+Sé honesto con el nivel: lo que es una validación simple debe ir como `facil`.
 
 # Formato de salida
 
