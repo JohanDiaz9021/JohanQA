@@ -61,3 +61,20 @@ def test_el_archivo_de_ejemplo_no_trae_claves_y_env_esta_ignorado():
 
 def test_hay_una_licencia():
     assert "MIT License" in (RAIZ / "LICENSE").read_text(encoding="utf-8")
+
+
+# ----------------------------------------------------------------------------- lo que el repositorio necesita para funcionar
+def test_ningun_archivo_necesario_esta_oculto_por_gitignore():
+    """Lección aprendida: el patrón 'resultados/' también ignoraba demo/resultados/, y como en la máquina de quien
+    desarrolla los archivos existían, las pruebas pasaban localmente pero fallaban en GitHub (y la demo salía vacía)."""
+    import shutil
+    import subprocess
+
+    if shutil.which("git") is None or not (RAIZ / ".git").exists():
+        pytest.skip("no es un repositorio git")
+    necesarios = [p for carpeta in ("demo", "demo_bugs/ejemplo", "evaluacion/historias", "evaluacion/esperados", "prompts", "historias")
+                  for p in (RAIZ / carpeta).rglob("*") if p.is_file() and "__pycache__" not in p.parts]
+    assert necesarios, "no se encontraron archivos para revisar"
+    ignorados = subprocess.run(["git", "check-ignore", "--stdin"], cwd=RAIZ, input="\n".join(str(p.relative_to(RAIZ)) for p in necesarios),
+                               capture_output=True, text=True, encoding="utf-8").stdout.split()
+    assert not ignorados, f"estos archivos son necesarios pero git los ignora y no se subirían: {ignorados}"
