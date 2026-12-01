@@ -1,0 +1,414 @@
+{
+  "resumen": "La funcionalidad permite a un usuario autenticado subir una foto de perfil en formato JPG o PNG, con un tamaño máximo de 2 MB. La imagen se recorta a formato cuadrado y reemplaza cualquier foto anterior.",
+  "capa": "web",
+  "ambiguedades": [
+    {
+      "pregunta": "¿Qué ocurre si un usuario intenta subir un archivo con extensión válida (ej. .jpg) pero cuyo contenido real no es una imagen (ej. un PDF renombrado)?",
+      "impacto": "Podría permitir la subida de archivos maliciosos o no esperados, afectando la estabilidad o seguridad del sistema."
+    },
+    {
+      "pregunta": "¿Existe una resolución mínima o máxima para las imágenes subidas?",
+      "impacto": "Imágenes de muy baja resolución podrían verse pixeladas, o de muy alta resolución podrían consumir demasiados recursos al procesarse/recortarse, afectando el rendimiento."
+    },
+    {
+      "pregunta": "¿Cómo se gestiona el recorte a formato cuadrado en la interfaz de usuario? ¿Hay una herramienta de recorte interactiva o es automático? ¿Cómo se determina la zona de recorte?",
+      "impacto": "La experiencia de usuario puede variar significativamente. Un recorte automático sin control puede frustrar al usuario si no captura la parte deseada de la imagen. Podría generar imágenes con información importante cortada."
+    },
+    {
+      "pregunta": "¿Qué mensaje se muestra si la carga falla por un error interno del servidor o de red, en lugar de por una validación del archivo?",
+      "impacto": "El usuario podría recibir un mensaje genérico o confuso, sin entender la causa real del problema, afectando la usabilidad."
+    },
+    {
+      "pregunta": "¿Es posible eliminar la foto de perfil una vez subida, o solo se puede reemplazar?",
+      "impacto": "La falta de una opción para eliminar la foto podría limitar la personalización de la cuenta y la privacidad del usuario."
+    },
+    {
+      "pregunta": "¿Hay alguna indicación visual o mensaje de éxito después de que la foto se sube y procesa correctamente?",
+      "impacto": "Sin una confirmación clara, el usuario podría no saber si la operación fue exitosa, lo que lleva a intentos duplicados o frustración."
+    }
+  ],
+  "supuestos": [
+    "El usuario ya está autenticado antes de intentar subir una foto de perfil.",
+    "La interfaz web ofrece un botón o área para seleccionar el archivo de imagen y un mecanismo para iniciar la carga (ej. botón 'Subir' o 'Guardar').",
+    "El recorte a formato cuadrado prioriza el centro de la imagen si no hay una herramienta interactiva de recorte.",
+    "El mensaje 'Archivo no permitido' se muestra de forma visible cerca del campo de subida o como un mensaje de alerta."
+  ],
+  "casos": [
+    {
+      "id": "CP-001",
+      "titulo": "Subir foto JPG válida y verificar reemplazo",
+      "tipo": "happy_path",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Usuario autenticado con una foto de perfil previa (opcional, pero valida el reemplazo).",
+      "pasos": [
+        "Navegar a la sección de perfil donde se gestiona la foto.",
+        "Seleccionar una imagen JPG válida (ej. 1MB, dimensiones 1200x800px).",
+        "Iniciar el proceso de subida (ej. hacer clic en 'Subir' o 'Guardar')."
+      ],
+      "datos_prueba": "Archivo JPG: nombre_ejemplo.jpg, tamaño 1MB, resolución 1200x800px.",
+      "resultado_esperado": "La nueva imagen JPG se muestra como foto de perfil, recortada a formato cuadrado. Se muestra un mensaje de éxito (ej. 'Foto de perfil actualizada').",
+      "criterio_relacionado": "1, 3, 5",
+      "complejidad": "media",
+      "origen": "ia",
+      "tiempo_estimado_min": 30
+    },
+    {
+      "id": "CP-002",
+      "titulo": "Subir foto PNG válida y verificar recorte",
+      "tipo": "happy_path",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Usuario autenticado, sin foto de perfil o con una foto anterior.",
+      "pasos": [
+        "Navegar a la sección de perfil.",
+        "Seleccionar una imagen PNG válida (ej. 1.5MB, dimensiones 900x1500px).",
+        "Iniciar el proceso de subida."
+      ],
+      "datos_prueba": "Archivo PNG: otra_foto.png, tamaño 1.5MB, resolución 900x1500px (orientación vertical).",
+      "resultado_esperado": "La nueva imagen PNG se muestra como foto de perfil, recortada a formato cuadrado, reemplazando la foto anterior si existía. Se muestra un mensaje de éxito.",
+      "criterio_relacionado": "1, 3, 5",
+      "complejidad": "media",
+      "origen": "ia",
+      "tiempo_estimado_min": 30
+    },
+    {
+      "id": "CP-003",
+      "titulo": "Rechazar archivo no JPG ni PNG",
+      "tipo": "validacion",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Usuario autenticado.",
+      "pasos": [
+        "Navegar a la sección de perfil.",
+        "Seleccionar un archivo de tipo no permitido (ej. GIF, BMP, PDF, TXT).",
+        "Intentar subir el archivo."
+      ],
+      "datos_prueba": "Archivo: documento.pdf, tamaño 500KB. Archivo: imagen.gif, tamaño 800KB.",
+      "resultado_esperado": "La subida es rechazada. Se muestra el mensaje 'Archivo no permitido'. La foto de perfil no cambia.",
+      "criterio_relacionado": "1, 4",
+      "complejidad": "facil",
+      "origen": "ia",
+      "tiempo_estimado_min": 15
+    },
+    {
+      "id": "CP-004",
+      "titulo": "Rechazar archivo JPG/PNG que excede el tamaño máximo",
+      "tipo": "validacion",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Usuario autenticado.",
+      "pasos": [
+        "Navegar a la sección de perfil.",
+        "Seleccionar una imagen JPG o PNG que exceda 2 MB (ej. 2.1 MB).",
+        "Intentar subir el archivo."
+      ],
+      "datos_prueba": "Archivo JPG: foto_grande.jpg, tamaño 2.1MB. Archivo PNG: imagen_pesada.png, tamaño 3MB.",
+      "resultado_esperado": "La subida es rechazada. Se muestra el mensaje 'Archivo no permitido'. La foto de perfil no cambia.",
+      "criterio_relacionado": "2, 4",
+      "complejidad": "facil",
+      "origen": "ia",
+      "tiempo_estimado_min": 15
+    },
+    {
+      "id": "CP-005",
+      "titulo": "Rechazar archivo con extensión .jpg pero contenido no imagen (seguridad)",
+      "tipo": "seguridad",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Usuario autenticado.",
+      "pasos": [
+        "Navegar a la sección de perfil.",
+        "Seleccionar un archivo de texto simple renombrado a .jpg (ej. 'script.txt' renombrado a 'malicious.jpg').",
+        "Intentar subir el archivo."
+      ],
+      "datos_prueba": "Archivo de texto con contenido '<h1>Hello XSS</h1>' renombrado a 'malicious.jpg', tamaño pequeño.",
+      "resultado_esperado": "La subida es rechazada. Se muestra el mensaje 'Archivo no permitido'. La foto de perfil no cambia.",
+      "criterio_relacionado": "Ninguno (caso adicional, seguridad)",
+      "complejidad": "media",
+      "origen": "ia",
+      "tiempo_estimado_min": 30
+    },
+    {
+      "id": "CP-006",
+      "titulo": "Verificar la persistencia de la foto de perfil después de recargar",
+      "tipo": "happy_path",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Usuario autenticado, con una foto de perfil subida exitosamente (ej. CP-001 o CP-002 ya ejecutado).",
+      "pasos": [
+        "Navegar a la sección de perfil.",
+        "Verificar que la foto de perfil correcta esté visible.",
+        "Recargar la página del perfil (ej. F5 o botón de recargar del navegador)."
+      ],
+      "datos_prueba": "Foto de perfil cargada y mostrada.",
+      "resultado_esperado": "La foto de perfil previamente subida y recortada se sigue mostrando correctamente después de recargar la página.",
+      "criterio_relacionado": "Ninguno (caso adicional, usabilidad/persistencia)",
+      "complejidad": "facil",
+      "origen": "ia",
+      "tiempo_estimado_min": 15
+    },
+    {
+      "id": "CP-007",
+      "titulo": "Validar subida de una imagen JPG/PNG con dimensiones mínimas muy bajas",
+      "tipo": "limite",
+      "capa": "web",
+      "prioridad": "baja",
+      "precondiciones": "Usuario autenticado.",
+      "pasos": [
+        "Navegar a la sección de perfil.",
+        "Seleccionar una imagen JPG válida (ej. 50x50px) dentro del tamaño límite.",
+        "Iniciar el proceso de subida."
+      ],
+      "datos_prueba": "Archivo JPG: miniatura.jpg, tamaño 10KB, resolución 50x50px.",
+      "resultado_esperado": "La imagen se sube correctamente y se muestra como foto de perfil (aunque posiblemente se vea pixelada o de baja calidad debido a su tamaño original). Se muestra un mensaje de éxito.",
+      "criterio_relacionado": "1, 2, 3",
+      "complejidad": "facil",
+      "origen": "ia",
+      "tiempo_estimado_min": 15
+    },
+    {
+      "id": "CP-008",
+      "titulo": "Subir una imagen que ya es perfectamente cuadrada",
+      "tipo": "happy_path",
+      "capa": "web",
+      "prioridad": "baja",
+      "precondiciones": "Usuario autenticado.",
+      "pasos": [
+        "Navegar a la sección de perfil.",
+        "Seleccionar una imagen JPG o PNG que ya tenga formato cuadrado (ej. 500x500px).",
+        "Iniciar el proceso de subida."
+      ],
+      "datos_prueba": "Archivo JPG: cuadrada.jpg, tamaño 300KB, resolución 500x500px.",
+      "resultado_esperado": "La imagen se sube correctamente y se muestra como foto de perfil sin aplicar ningún recorte visible. Se muestra un mensaje de éxito.",
+      "criterio_relacionado": "1, 3",
+      "complejidad": "facil",
+      "origen": "ia",
+      "tiempo_estimado_min": 15
+    },
+    {
+      "titulo": "Archivo_imagen: vacío",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de subida de foto de perfil y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'archivo_imagen': (vacío)",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "archivo_imagen = (vacío)",
+      "resultado_esperado": "Se rechaza con un mensaje de validación que indica que el campo es obligatorio; no se guarda ni se envía nada.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-001"
+    },
+    {
+      "titulo": "Archivo_imagen: solo espacios",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de subida de foto de perfil y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'archivo_imagen': '     ' (5 espacios)",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "archivo_imagen = '     ' (5 espacios)",
+      "resultado_esperado": "Se trata como vacío: se rechaza con mensaje de validación; no se guarda.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-002"
+    },
+    {
+      "titulo": "Archivo_imagen: 5000 caracteres",
+      "tipo": "limite",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de subida de foto de perfil y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'archivo_imagen': 'A' repetido 5000 veces",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "archivo_imagen = 'A' repetido 5000 veces",
+      "resultado_esperado": "La pantalla no se rompe ni muestra un error técnico; el resultado (rechazo con mensaje o aceptación) coincide con el límite definido; si la historia no define esta regla, registrarlo como ambigüedad.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-003"
+    },
+    {
+      "titulo": "Archivo_imagen: emojis y caracteres Unicode",
+      "tipo": "limite",
+      "capa": "web",
+      "prioridad": "baja",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de subida de foto de perfil y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'archivo_imagen': Ñandú 😀 日本語 – “comillas”",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "archivo_imagen = Ñandú 😀 日本語 – “comillas”",
+      "resultado_esperado": "La pantalla no se rompe ni muestra un error técnico; el valor se procesa y se muestra sin corromperse, o se rechaza con un mensaje de validación.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-004"
+    },
+    {
+      "titulo": "Archivo_imagen: intento de XSS",
+      "tipo": "seguridad",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de subida de foto de perfil y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'archivo_imagen': <script>alert(1)</script>",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "archivo_imagen = <script>alert(1)</script>",
+      "resultado_esperado": "No se ejecuta ningún script en la página ni en pantallas donde se muestre el valor; La pantalla no se rompe ni muestra un error técnico; el valor se rechaza o se almacena escapado como texto.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-005"
+    },
+    {
+      "titulo": "Archivo_imagen: intento de inyección SQL",
+      "tipo": "seguridad",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de subida de foto de perfil y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'archivo_imagen': ' OR '1'='1' --",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "archivo_imagen = ' OR '1'='1' --",
+      "resultado_esperado": "El valor se trata como dato: no altera la consulta, no devuelve datos de otros registros; La pantalla no se rompe ni muestra un error técnico.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-006"
+    },
+    {
+      "titulo": "Doble clic rápido en el botón de enviar",
+      "tipo": "concurrencia",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Pantalla web en Formulario de subida de foto de perfil disponible y datos válidos para completarla.",
+      "pasos": [
+        "Completar el formulario con datos válidos.",
+        "Hacer doble clic rápido en el botón principal de envío.",
+        "Revisar el resultado en pantalla y, si es posible, las peticiones de red o los registros creados."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "La acción se ejecuta una sola vez: no se crean registros duplicados ni aparecen errores; el botón se deshabilita o ignora el segundo clic mientras procesa.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-007"
+    },
+    {
+      "titulo": "Botón Atrás del navegador tras completar el flujo",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Pantalla web en Formulario de subida de foto de perfil disponible y datos válidos para completarla.",
+      "pasos": [
+        "Completar el flujo principal hasta ver el resultado final.",
+        "Presionar el botón Atrás del navegador.",
+        "Observar la pantalla mostrada e intentar volver a enviar."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "No se reenvía el formulario ni se duplica la acción; no se expone información privada si la sesión ya no corresponde; la pantalla no muestra errores técnicos.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-008"
+    },
+    {
+      "titulo": "Recargar la página después de enviar",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Pantalla web en Formulario de subida de foto de perfil disponible y datos válidos para completarla.",
+      "pasos": [
+        "Completar el flujo principal hasta ver el resultado final.",
+        "Recargar la página (F5).",
+        "Revisar el estado de la pantalla y de los datos."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "No se duplica la acción ni se reenvían datos sin aviso; la pantalla se muestra en un estado coherente.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-009"
+    },
+    {
+      "titulo": "Completar y enviar solo con el teclado",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Pantalla web en Formulario de subida de foto de perfil disponible y datos válidos para completarla.",
+      "pasos": [
+        "Abrir la pantalla sin usar el mouse.",
+        "Recorrer los campos con Tab y completarlos; enviar con Enter.",
+        "Observar el orden del foco y si se distingue visualmente."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "Todos los campos y botones son alcanzables con Tab en orden lógico, el foco es visible y Enter envía el formulario.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-010"
+    },
+    {
+      "titulo": "Visualización en pantalla móvil (375 px de ancho)",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "baja",
+      "precondiciones": "Pantalla web en Formulario de subida de foto de perfil disponible y datos válidos para completarla.",
+      "pasos": [
+        "Abrir la pantalla con un ancho de 375 px (herramientas de desarrollador o un celular).",
+        "Completar y enviar el formulario.",
+        "Revisar el diseño en pantalla."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "No hay desplazamiento horizontal, ningún texto o botón queda cortado y todos los controles se pueden usar.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-011"
+    }
+  ],
+  "campos": [
+    {
+      "nombre": "archivo_imagen",
+      "tipo": "texto",
+      "capa": "web",
+      "obligatorio": true,
+      "contexto": "Formulario de subida de foto de perfil",
+      "explicito": true
+    }
+  ],
+  "_uso_tokens": {
+    "entrada": 1654,
+    "salida": 3466
+  },
+  "_texto_corrupto": false
+}

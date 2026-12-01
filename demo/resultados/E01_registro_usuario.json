@@ -1,0 +1,724 @@
+{
+  "resumen": "La funcionalidad permite a los visitantes registrarse como nuevos usuarios en la tienda online, validando los datos de entrada y asegurando que cumplen con las reglas de negocio, como la edad mínima y la unicidad del correo electrónico. El mayor riesgo es la validación incorrecta de datos y la exposición de información sensible o problemas con el flujo de confirmación.",
+  "capa": "ambas",
+  "ambiguedades": [
+    {
+      "pregunta": "¿Cuál es el formato exacto esperado para la 'fecha de nacimiento' en la interfaz de usuario y en la API? (Ej. DD/MM/YYYY, YYYY-MM-DD)",
+      "impacto": "Podría llevar a errores de validación de fecha o a la incapacidad de los usuarios para introducir su fecha correctamente."
+    },
+    {
+      "pregunta": "¿Cuál es la longitud máxima permitida para 'nombre', 'correo' y 'contraseña'?",
+      "impacto": "La falta de límites podría causar problemas de almacenamiento en la base de datos o desbordamientos en la interfaz."
+    },
+    {
+      "pregunta": "¿Qué ocurre si el servicio de envío de correos falla o tarda demasiado? ¿El usuario es logueado de todas formas? ¿Se reintenta el envío?",
+      "impacto": "El usuario podría no recibir el correo de confirmación, lo que afectaría la experiencia o posibles acciones futuras (ej. restablecimiento de contraseña)."
+    },
+    {
+      "pregunta": "¿Qué caracteres especiales están permitidos en el campo 'nombre'?",
+      "impacto": "Podría impedir el registro de usuarios con nombres complejos o permitir inyección de scripts si no se sanean correctamente."
+    },
+    {
+      "pregunta": "¿Existe algún mecanismo de rate-limiting o CAPTCHA para prevenir registros masivos de bots?",
+      "impacto": "La ausencia de estos mecanismos podría exponer el sistema a ataques de spam o creación masiva de cuentas falsas."
+    }
+  ],
+  "supuestos": [
+    "El formato de fecha de nacimiento es YYYY-MM-DD para la API y un selector de fecha estándar en la web.",
+    "El sistema de envío de correos de confirmación es asíncrono y no bloquea el inicio de sesión del usuario tras un registro exitoso.",
+    "El endpoint para el registro de usuario es POST /api/registro o similar."
+  ],
+  "casos": [
+    {
+      "id": "CP-001",
+      "titulo": "Registro exitoso de un nuevo usuario",
+      "tipo": "happy_path",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Ninguna. El sistema está funcionando y el correo a utilizar no está registrado.",
+      "pasos": [
+        "1) Acceder a la página de registro.",
+        "2) Rellenar todos los campos con datos válidos:",
+        "   - Nombre: 'Juan Pérez'",
+        "   - Correo: 'juan.perez@example.com' (único)",
+        "   - Contraseña: 'Password123'",
+        "   - Fecha de nacimiento: '2000-01-01' (mayor de 18)",
+        "3) Hacer clic en el botón 'Registrarse'."
+      ],
+      "datos_prueba": "Nombre: Juan Pérez, Correo: juan.perez@example.com, Contraseña: Password123, Fecha Nacimiento: 2000-01-01",
+      "resultado_esperado": "El usuario es redirigido a la página de inicio de la cuenta (o a un dashboard), se muestra un mensaje de bienvenida o éxito, y se envía un correo de confirmación a 'juan.perez@example.com'.",
+      "criterio_relacionado": "1, 2, 3, 4, 5",
+      "complejidad": "media",
+      "origen": "ia",
+      "tiempo_estimado_min": 30
+    },
+    {
+      "id": "CP-002",
+      "titulo": "Intento de registro con correo ya existente",
+      "tipo": "validacion",
+      "capa": "api",
+      "prioridad": "alta",
+      "precondiciones": "Existe un usuario registrado con el correo 'existente@example.com'.",
+      "pasos": [
+        "1) Enviar una solicitud POST al endpoint de registro con:",
+        "   - Nombre: 'Nuevo Usuario'",
+        "   - Correo: 'existente@example.com'",
+        "   - Contraseña: 'ContrasenaSegura1'",
+        "   - Fecha de nacimiento: '1995-05-10'"
+      ],
+      "datos_prueba": "Correo: existente@example.com (ya registrado), otros datos válidos.",
+      "resultado_esperado": "La API responde con un código de estado 409 Conflict o 422 Unprocessable Entity y un mensaje de error en el cuerpo de la respuesta: 'Este correo ya tiene una cuenta'. El nuevo usuario no se registra y la cuenta existente no se modifica.",
+      "criterio_relacionado": "2",
+      "complejidad": "facil",
+      "origen": "ia",
+      "tiempo_estimado_min": 15
+    },
+    {
+      "id": "CP-003",
+      "titulo": "Registro con contraseña que no cumple la longitud mínima",
+      "tipo": "validacion",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Ninguna.",
+      "pasos": [
+        "1) Acceder a la página de registro.",
+        "2) Rellenar los campos:",
+        "   - Nombre: 'Ana'",
+        "   - Correo: 'ana.valida@example.com'",
+        "   - Contraseña: 'P1a' (menos de 8 caracteres)",
+        "   - Fecha de nacimiento: '1990-01-01'",
+        "3) Intentar registrar."
+      ],
+      "datos_prueba": "Contraseña: P1a (longitud < 8)",
+      "resultado_esperado": "Se muestra un mensaje de error debajo del campo de contraseña o en un banner, indicando que la contraseña no cumple los requisitos de longitud. El registro no se completa.",
+      "criterio_relacionado": "3",
+      "complejidad": "facil",
+      "origen": "ia",
+      "tiempo_estimado_min": 15
+    },
+    {
+      "id": "CP-004",
+      "titulo": "Registro con contraseña sin mayúscula",
+      "tipo": "validacion",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Ninguna.",
+      "pasos": [
+        "1) Acceder a la página de registro.",
+        "2) Rellenar los campos:",
+        "   - Nombre: 'Carlos'",
+        "   - Correo: 'carlos.valido@example.com'",
+        "   - Contraseña: 'password123' (sin mayúscula)",
+        "   - Fecha de nacimiento: '1992-02-02'",
+        "3) Intentar registrar."
+      ],
+      "datos_prueba": "Contraseña: password123 (sin mayúscula)",
+      "resultado_esperado": "Se muestra un mensaje de error debajo del campo de contraseña, indicando que la contraseña debe contener al menos una mayúscula. El registro no se completa.",
+      "criterio_relacionado": "3",
+      "complejidad": "facil",
+      "origen": "ia",
+      "tiempo_estimado_min": 15
+    },
+    {
+      "id": "CP-005",
+      "titulo": "Registro con contraseña sin número",
+      "tipo": "validacion",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Ninguna.",
+      "pasos": [
+        "1) Acceder a la página de registro.",
+        "2) Rellenar los campos:",
+        "   - Nombre: 'Diana'",
+        "   - Correo: 'diana.valida@example.com'",
+        "   - Contraseña: 'ContrasenaSegura' (sin número)",
+        "   - Fecha de nacimiento: '1993-03-03'",
+        "3) Intentar registrar."
+      ],
+      "datos_prueba": "Contraseña: ContrasenaSegura (sin número)",
+      "resultado_esperado": "Se muestra un mensaje de error debajo del campo de contraseña, indicando que la contraseña debe contener al menos un número. El registro no se completa.",
+      "criterio_relacionado": "3",
+      "complejidad": "facil",
+      "origen": "ia",
+      "tiempo_estimado_min": 15
+    },
+    {
+      "id": "CP-006",
+      "titulo": "Intento de registro de persona menor de 18 años",
+      "tipo": "validacion",
+      "capa": "api",
+      "prioridad": "alta",
+      "precondiciones": "Ninguna.",
+      "pasos": [
+        "1) Calcular la fecha de nacimiento de alguien que hoy tiene 17 años y 364 días (mañana cumpliría 18).",
+        "2) Enviar una solicitud POST al endpoint de registro con:",
+        "   - Nombre: 'Joven Usuario'",
+        "   - Correo: 'joven@example.com'",
+        "   - Contraseña: 'Joven12345'",
+        "   - Fecha de nacimiento: [fecha calculada, ej. 2006-12-31 si hoy es 2024-01-01]"
+      ],
+      "datos_prueba": "Fecha de nacimiento: Fecha actual - 17 años y 364 días.",
+      "resultado_esperado": "La API responde con un código de estado 422 Unprocessable Entity y un mensaje de error en el cuerpo de la respuesta, por ejemplo, 'Debe ser mayor de 18 años para registrarse'. El usuario no se registra.",
+      "criterio_relacionado": "4",
+      "complejidad": "media",
+      "origen": "ia",
+      "tiempo_estimado_min": 30
+    },
+    {
+      "id": "CP-007",
+      "titulo": "Registro de persona exactamente de 18 años",
+      "tipo": "limite",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Ninguna.",
+      "pasos": [
+        "1) Calcular la fecha de nacimiento de alguien que hoy cumple exactamente 18 años.",
+        "2) Acceder a la página de registro.",
+        "3) Rellenar los campos con datos válidos, usando la fecha de nacimiento calculada.",
+        "4) Hacer clic en el botón 'Registrarse'."
+      ],
+      "datos_prueba": "Fecha de nacimiento: Fecha actual - 18 años (exactos).",
+      "resultado_esperado": "El usuario se registra exitosamente, es redirigido a su cuenta y recibe el correo de confirmación. Se verifica que el sistema permite registrar a personas con exactamente 18 años.",
+      "criterio_relacionado": "4",
+      "complejidad": "media",
+      "origen": "ia",
+      "tiempo_estimado_min": 30
+    },
+    {
+      "id": "CP-008",
+      "titulo": "Validación de correo electrónico inválido (formato)",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Ninguna.",
+      "pasos": [
+        "1) Acceder a la página de registro.",
+        "2) Rellenar los campos:",
+        "   - Nombre: 'Felipe'",
+        "   - Correo: 'felipe@dominio' (formato inválido, falta .com)",
+        "   - Contraseña: 'Password12345'",
+        "   - Fecha de nacimiento: '1985-06-15'",
+        "3) Intentar registrar."
+      ],
+      "datos_prueba": "Correo: felipe@dominio (formato inválido)",
+      "resultado_esperado": "Se muestra un mensaje de error debajo del campo de correo, indicando que el formato del correo es inválido. El registro no se completa.",
+      "criterio_relacionado": "Ninguno (caso adicional)",
+      "complejidad": "facil",
+      "origen": "ia",
+      "tiempo_estimado_min": 15
+    },
+    {
+      "id": "CP-009",
+      "titulo": "Exposición de datos sensibles en errores de API",
+      "tipo": "seguridad",
+      "capa": "api",
+      "prioridad": "media",
+      "precondiciones": "Ninguna.",
+      "pasos": [
+        "1) Enviar una solicitud POST al endpoint de registro con datos intencionalmente incorrectos o mal formados (ej. tipo de dato incorrecto para la fecha de nacimiento o un SQL injection simple en el nombre).",
+        "2) Analizar la respuesta de error de la API."
+      ],
+      "datos_prueba": "Fecha de nacimiento: 'not a date', o Nombre: 'test' OR 1=1;",
+      "resultado_esperado": "La respuesta de la API debe contener mensajes de error genéricos y útiles para el cliente (ej. 'Formato de fecha inválido', 'Error de validación'), sin exponer detalles técnicos de la implementación, trazas de pila, nombres de tablas/columnas de la base de datos o versiones de software.",
+      "criterio_relacionado": "Ninguno (caso adicional)",
+      "complejidad": "media",
+      "origen": "ia",
+      "tiempo_estimado_min": 30
+    },
+    {
+      "titulo": "Nombre: vacío",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de registro y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'nombre': (vacío)",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "nombre = (vacío)",
+      "resultado_esperado": "Se rechaza con un mensaje de validación que indica que el campo es obligatorio; no se guarda ni se envía nada.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-001"
+    },
+    {
+      "titulo": "Nombre: solo espacios",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de registro y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'nombre': '     ' (5 espacios)",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "nombre = '     ' (5 espacios)",
+      "resultado_esperado": "Se trata como vacío: se rechaza con mensaje de validación; no se guarda.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-002"
+    },
+    {
+      "titulo": "Nombre: 5000 caracteres",
+      "tipo": "limite",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de registro y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'nombre': 'A' repetido 5000 veces",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "nombre = 'A' repetido 5000 veces",
+      "resultado_esperado": "La pantalla no se rompe ni muestra un error técnico; el resultado (rechazo con mensaje o aceptación) coincide con el límite definido; si la historia no define esta regla, registrarlo como ambigüedad.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-003"
+    },
+    {
+      "titulo": "Nombre: emojis y caracteres Unicode",
+      "tipo": "limite",
+      "capa": "web",
+      "prioridad": "baja",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de registro y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'nombre': Ñandú 😀 日本語 – “comillas”",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "nombre = Ñandú 😀 日本語 – “comillas”",
+      "resultado_esperado": "La pantalla no se rompe ni muestra un error técnico; el valor se procesa y se muestra sin corromperse, o se rechaza con un mensaje de validación.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-004"
+    },
+    {
+      "titulo": "Nombre: intento de XSS",
+      "tipo": "seguridad",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de registro y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'nombre': <script>alert(1)</script>",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "nombre = <script>alert(1)</script>",
+      "resultado_esperado": "No se ejecuta ningún script en la página ni en pantallas donde se muestre el valor; La pantalla no se rompe ni muestra un error técnico; el valor se rechaza o se almacena escapado como texto.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-005"
+    },
+    {
+      "titulo": "Nombre: intento de inyección SQL",
+      "tipo": "seguridad",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de registro y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'nombre': ' OR '1'='1' --",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "nombre = ' OR '1'='1' --",
+      "resultado_esperado": "El valor se trata como dato: no altera la consulta, no devuelve datos de otros registros; La pantalla no se rompe ni muestra un error técnico.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-006"
+    },
+    {
+      "titulo": "Correo: vacío",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de registro y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'correo': (vacío)",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "correo = (vacío)",
+      "resultado_esperado": "Se rechaza con un mensaje de validación que indica que el campo es obligatorio; no se guarda ni se envía nada.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-007"
+    },
+    {
+      "titulo": "Correo: solo espacios",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de registro y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'correo': '     ' (5 espacios)",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "correo = '     ' (5 espacios)",
+      "resultado_esperado": "Se trata como vacío: se rechaza con mensaje de validación; no se guarda.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-008"
+    },
+    {
+      "titulo": "Correo: 5000 caracteres",
+      "tipo": "limite",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de registro y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'correo': 'A' repetido 5000 veces",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "correo = 'A' repetido 5000 veces",
+      "resultado_esperado": "La pantalla no se rompe ni muestra un error técnico; el resultado (rechazo con mensaje o aceptación) coincide con el límite definido; si la historia no define esta regla, registrarlo como ambigüedad.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-009"
+    },
+    {
+      "titulo": "Correo: intento de XSS",
+      "tipo": "seguridad",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de registro y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'correo': <script>alert(1)</script>",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "correo = <script>alert(1)</script>",
+      "resultado_esperado": "No se ejecuta ningún script en la página ni en pantallas donde se muestre el valor; La pantalla no se rompe ni muestra un error técnico; el valor se rechaza o se almacena escapado como texto.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-010"
+    },
+    {
+      "titulo": "Correo: intento de inyección SQL",
+      "tipo": "seguridad",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de registro y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'correo': ' OR '1'='1' --",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "correo = ' OR '1'='1' --",
+      "resultado_esperado": "El valor se trata como dato: no altera la consulta, no devuelve datos de otros registros; La pantalla no se rompe ni muestra un error técnico.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-011"
+    },
+    {
+      "titulo": "Correo: formato de correo inválido",
+      "tipo": "validacion",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de registro y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'correo': usuario@ | usuario.com | a b@c.com",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "correo = usuario@ | usuario.com | a b@c.com",
+      "resultado_esperado": "Cada valor se rechaza con un mensaje de formato inválido; no se envía la petición ni se guarda.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-012"
+    },
+    {
+      "titulo": "Contraseña: vacío",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de registro y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'contraseña': (vacío)",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "contraseña = (vacío)",
+      "resultado_esperado": "Se rechaza con un mensaje de validación que indica que el campo es obligatorio; no se guarda ni se envía nada.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-013"
+    },
+    {
+      "titulo": "Contraseña: solo espacios",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de registro y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'contraseña': '     ' (5 espacios)",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "contraseña = '     ' (5 espacios)",
+      "resultado_esperado": "Se trata como vacío: se rechaza con mensaje de validación; no se guarda.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-014"
+    },
+    {
+      "titulo": "Contraseña: 5000 caracteres",
+      "tipo": "limite",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de registro y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'contraseña': 'A' repetido 5000 veces",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "contraseña = 'A' repetido 5000 veces",
+      "resultado_esperado": "La pantalla no se rompe ni muestra un error técnico; el resultado (rechazo con mensaje o aceptación) coincide con el límite definido; si la historia no define esta regla, registrarlo como ambigüedad.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-015"
+    },
+    {
+      "titulo": "Contraseña: no se expone en texto plano",
+      "tipo": "seguridad",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de registro y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'contraseña': cualquier contraseña válida",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "contraseña = cualquier contraseña válida",
+      "resultado_esperado": "En web el campo enmascara el valor; en ninguna respuesta, URL ni mensaje de error aparece la contraseña en texto plano.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-016"
+    },
+    {
+      "titulo": "Fecha de nacimiento: vacío",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de registro y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'fecha de nacimiento': (vacío)",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "fecha de nacimiento = (vacío)",
+      "resultado_esperado": "Se rechaza con un mensaje de validación que indica que el campo es obligatorio; no se guarda ni se envía nada.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-017"
+    },
+    {
+      "titulo": "Fecha de nacimiento: fecha inexistente",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de registro y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'fecha de nacimiento': 30/02/2026",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "fecha de nacimiento = 30/02/2026",
+      "resultado_esperado": "Se rechaza con mensaje de fecha inválida; La pantalla no se rompe ni muestra un error técnico.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-018"
+    },
+    {
+      "titulo": "Fecha de nacimiento: 29 de febrero en año no bisiesto",
+      "tipo": "limite",
+      "capa": "web",
+      "prioridad": "baja",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de registro y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'fecha de nacimiento': 29/02/2027",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "fecha de nacimiento = 29/02/2027",
+      "resultado_esperado": "Se rechaza como fecha inválida; en cambio 29/02/2028 (año bisiesto) se acepta.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-019"
+    },
+    {
+      "titulo": "Doble clic rápido en el botón de enviar",
+      "tipo": "concurrencia",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Pantalla web en Formulario de registro disponible y datos válidos para completarla.",
+      "pasos": [
+        "Completar el formulario con datos válidos.",
+        "Hacer doble clic rápido en el botón principal de envío.",
+        "Revisar el resultado en pantalla y, si es posible, las peticiones de red o los registros creados."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "La acción se ejecuta una sola vez: no se crean registros duplicados ni aparecen errores; el botón se deshabilita o ignora el segundo clic mientras procesa.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-020"
+    },
+    {
+      "titulo": "Botón Atrás del navegador tras completar el flujo",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Pantalla web en Formulario de registro disponible y datos válidos para completarla.",
+      "pasos": [
+        "Completar el flujo principal hasta ver el resultado final.",
+        "Presionar el botón Atrás del navegador.",
+        "Observar la pantalla mostrada e intentar volver a enviar."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "No se reenvía el formulario ni se duplica la acción; no se expone información privada si la sesión ya no corresponde; la pantalla no muestra errores técnicos.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-021"
+    },
+    {
+      "titulo": "Recargar la página después de enviar",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Pantalla web en Formulario de registro disponible y datos válidos para completarla.",
+      "pasos": [
+        "Completar el flujo principal hasta ver el resultado final.",
+        "Recargar la página (F5).",
+        "Revisar el estado de la pantalla y de los datos."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "No se duplica la acción ni se reenvían datos sin aviso; la pantalla se muestra en un estado coherente.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-022"
+    },
+    {
+      "titulo": "Completar y enviar solo con el teclado",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Pantalla web en Formulario de registro disponible y datos válidos para completarla.",
+      "pasos": [
+        "Abrir la pantalla sin usar el mouse.",
+        "Recorrer los campos con Tab y completarlos; enviar con Enter.",
+        "Observar el orden del foco y si se distingue visualmente."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "Todos los campos y botones son alcanzables con Tab en orden lógico, el foco es visible y Enter envía el formulario.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-023"
+    },
+    {
+      "titulo": "Visualización en pantalla móvil (375 px de ancho)",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "baja",
+      "precondiciones": "Pantalla web en Formulario de registro disponible y datos válidos para completarla.",
+      "pasos": [
+        "Abrir la pantalla con un ancho de 375 px (herramientas de desarrollador o un celular).",
+        "Completar y enviar el formulario.",
+        "Revisar el diseño en pantalla."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "No hay desplazamiento horizontal, ningún texto o botón queda cortado y todos los controles se pueden usar.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-024"
+    }
+  ],
+  "campos": [
+    {
+      "nombre": "nombre",
+      "tipo": "texto",
+      "capa": "web",
+      "obligatorio": true,
+      "contexto": "Formulario de registro",
+      "explicito": true
+    },
+    {
+      "nombre": "correo",
+      "tipo": "email",
+      "capa": "web",
+      "obligatorio": true,
+      "contexto": "Formulario de registro",
+      "explicito": true
+    },
+    {
+      "nombre": "contraseña",
+      "tipo": "password",
+      "capa": "web",
+      "obligatorio": true,
+      "contexto": "Formulario de registro",
+      "explicito": true
+    },
+    {
+      "nombre": "fecha de nacimiento",
+      "tipo": "fecha",
+      "capa": "web",
+      "obligatorio": true,
+      "contexto": "Formulario de registro",
+      "explicito": true
+    }
+  ],
+  "_uso_tokens": {
+    "entrada": 1688,
+    "salida": 4093
+  },
+  "_texto_corrupto": false
+}

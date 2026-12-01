@@ -1,5 +1,5 @@
 .venv/
-resultados/
+/resultados/
 __pycache__/
 .env
 evaluacion/resultados/

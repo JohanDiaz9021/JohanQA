@@ -1,0 +1,525 @@
+{
+  "resumen": "Permite a un usuario autenticado cambiar su contraseña desde la sección de perfil en la aplicación web. El mayor riesgo es la seguridad de la cuenta si las validaciones de contraseña o el cierre de sesión en otros dispositivos fallan.",
+  "capa": "web",
+  "ambiguedades": [
+    {
+      "pregunta": "¿Existen requisitos específicos para la complejidad o formato de la nueva contraseña (ej. longitud mínima, caracteres especiales, números)?",
+      "impacto": "Si no se definen, la nueva contraseña podría ser demasiado débil o el usuario podría no saber qué requisitos cumplir, lo que afectaría la seguridad y la usabilidad."
+    },
+    {
+      "pregunta": "¿Cuál es el mensaje de error exacto cuando 'La nueva contraseña y su confirmación deben ser iguales' no se cumple?",
+      "impacto": "La experiencia del usuario se vería afectada si el mensaje no es claro o útil, generando confusión."
+    },
+    {
+      "pregunta": "¿Cuál es el mensaje de error exacto cuando 'La nueva contraseña no puede ser igual a la actual' no se cumple?",
+      "impacto": "La experiencia del usuario se vería afectada si el mensaje no es claro o útil, generando confusión o frustración."
+    },
+    {
+      "pregunta": "¿Cómo se notifica al usuario que la sesión se cerró en otros dispositivos, si es que hay alguna notificación?",
+      "impacto": "La falta de confirmación podría generar incertidumbre en el usuario sobre si la medida de seguridad se aplicó correctamente."
+    }
+  ],
+  "supuestos": [
+    "La funcionalidad de cambio de contraseña está disponible en una sección 'Perfil' o 'Ajustes' accesible para el usuario autenticado.",
+    "Después de un cambio de contraseña exitoso, el usuario permanece logueado en el dispositivo actual.",
+    "El sistema tiene un mecanismo para identificar y cerrar sesiones de otros dispositivos."
+  ],
+  "casos": [
+    {
+      "id": "CP-001",
+      "titulo": "Cambio de contraseña exitoso manteniendo sesión en el dispositivo actual",
+      "tipo": "happy_path",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Usuario 'usuario_test' autenticado con contraseña 'password_actual123' y con al menos otra sesión activa en un navegador/dispositivo diferente.",
+      "pasos": [
+        "1) Navegar a la sección de 'Perfil' o 'Ajustes' donde se encuentra la opción de cambiar contraseña.",
+        "2) Ingresar 'password_actual123' en el campo 'Contraseña actual'.",
+        "3) Ingresar 'password_nueva456' en el campo 'Nueva contraseña'.",
+        "4) Ingresar 'password_nueva456' en el campo 'Confirmación de nueva contraseña'.",
+        "5) Hacer clic en el botón 'Guardar' o 'Cambiar contraseña'."
+      ],
+      "datos_prueba": "Usuario: 'usuario_test', Contraseña actual: 'password_actual123', Nueva contraseña: 'password_nueva456'.",
+      "resultado_esperado": "Se muestra un mensaje de éxito (ej. 'Contraseña actualizada correctamente'). El usuario permanece logueado en el dispositivo actual y, al intentar acceder a la aplicación desde el otro dispositivo, se le pide que inicie sesión nuevamente.",
+      "criterio_relacionado": "1, 5",
+      "complejidad": "media",
+      "origen": "ia",
+      "tiempo_estimado_min": 30
+    },
+    {
+      "id": "CP-002",
+      "titulo": "Cambio de contraseña falla con contraseña actual incorrecta",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Usuario 'usuario_test' autenticado con contraseña 'password_correcta'.",
+      "pasos": [
+        "1) Navegar a la sección de 'Perfil' o 'Ajustes'.",
+        "2) Ingresar 'password_incorrecta' en el campo 'Contraseña actual'.",
+        "3) Ingresar 'password_nueva789' en el campo 'Nueva contraseña'.",
+        "4) Ingresar 'password_nueva789' en el campo 'Confirmación de nueva contraseña'.",
+        "5) Hacer clic en el botón 'Guardar'."
+      ],
+      "datos_prueba": "Usuario: 'usuario_test', Contraseña actual (incorrecta): 'password_incorrecta', Nueva contraseña: 'password_nueva789'.",
+      "resultado_esperado": "Se muestra el mensaje de error 'La contraseña actual no es correcta' debajo del campo 'Contraseña actual' o en un banner visible. La contraseña no cambia y la sesión actual del usuario permanece activa.",
+      "criterio_relacionado": "2",
+      "complejidad": "facil",
+      "origen": "ia",
+      "tiempo_estimado_min": 15
+    },
+    {
+      "id": "CP-003",
+      "titulo": "Cambio de contraseña falla si nueva contraseña y confirmación no coinciden",
+      "tipo": "validacion",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Usuario 'usuario_test' autenticado con contraseña 'password_actual123'.",
+      "pasos": [
+        "1) Navegar a la sección de 'Perfil' o 'Ajustes'.",
+        "2) Ingresar 'password_actual123' en el campo 'Contraseña actual'.",
+        "3) Ingresar 'password_nuevaA' en el campo 'Nueva contraseña'.",
+        "4) Ingresar 'password_nuevaB' (diferente a A) en el campo 'Confirmación de nueva contraseña'.",
+        "5) Hacer clic en el botón 'Guardar'."
+      ],
+      "datos_prueba": "Usuario: 'usuario_test', Contraseña actual: 'password_actual123', Nueva contraseña: 'password_nuevaA', Confirmación: 'password_nuevaB'.",
+      "resultado_esperado": "Se muestra un mensaje de error (ej. 'Las contraseñas no coinciden' o 'La confirmación no es igual a la nueva contraseña') debajo del campo 'Confirmación de nueva contraseña'. La contraseña no cambia y la sesión actual del usuario permanece activa.",
+      "criterio_relacionado": "3",
+      "complejidad": "facil",
+      "origen": "ia",
+      "tiempo_estimado_min": 15
+    },
+    {
+      "id": "CP-004",
+      "titulo": "Cambio de contraseña falla si la nueva es igual a la actual",
+      "tipo": "validacion",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Usuario 'usuario_test' autenticado con contraseña 'password_actual123'.",
+      "pasos": [
+        "1) Navegar a la sección de 'Perfil' o 'Ajustes'.",
+        "2) Ingresar 'password_actual123' en el campo 'Contraseña actual'.",
+        "3) Ingresar 'password_actual123' en el campo 'Nueva contraseña'.",
+        "4) Ingresar 'password_actual123' en el campo 'Confirmación de nueva contraseña'.",
+        "5) Hacer clic en el botón 'Guardar'."
+      ],
+      "datos_prueba": "Usuario: 'usuario_test', Contraseña actual: 'password_actual123', Nueva contraseña: 'password_actual123'.",
+      "resultado_esperado": "Se muestra un mensaje de error (ej. 'La nueva contraseña no puede ser igual a la actual') debajo del campo 'Nueva contraseña'. La contraseña no cambia y la sesión actual del usuario permanece activa.",
+      "criterio_relacionado": "4",
+      "complejidad": "facil",
+      "origen": "ia",
+      "tiempo_estimado_min": 15
+    },
+    {
+      "id": "CP-005",
+      "titulo": "Verificar que la sesión actual NO se cierra tras un cambio exitoso",
+      "tipo": "seguridad",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Usuario 'usuario_test' autenticado con contraseña 'password_anterior' y sin otras sesiones activas.",
+      "pasos": [
+        "1) Realizar un cambio de contraseña exitoso (ej. de 'password_anterior' a 'password_nueva').",
+        "2) Después de ver el mensaje de éxito, intentar navegar a otra sección protegida de la aplicación (ej. 'Mis pedidos', 'Configuración de cuenta')."
+      ],
+      "datos_prueba": "Usuario: 'usuario_test', Contraseña anterior: 'password_anterior', Nueva contraseña: 'password_nueva'.",
+      "resultado_esperado": "El usuario puede navegar a otras secciones de la aplicación sin tener que volver a iniciar sesión. Esto confirma que la sesión actual no se invalidó, solo las 'demás'.",
+      "criterio_relacionado": "5 (caso adicional)",
+      "complejidad": "media",
+      "origen": "ia",
+      "tiempo_estimado_min": 30
+    },
+    {
+      "id": "CP-006",
+      "titulo": "Bloqueo por múltiples intentos fallidos de cambio de contraseña (si aplica)",
+      "tipo": "seguridad",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Usuario 'usuario_test' autenticado y un mecanismo de seguridad para intentos fallidos de cambio de contraseña (ej. bloqueo temporal después de X intentos).",
+      "pasos": [
+        "1) En la pantalla de cambio de contraseña, ingresar la contraseña actual correcta, pero contraseñas nuevas y confirmaciones que fallan alguna validación (ej. no coinciden) o que son iguales a la actual.",
+        "2) Repetir el paso 1) 'N' veces, donde 'N' es el umbral para activar un bloqueo (ej. 5 veces).",
+        "3) Intentar cambiar la contraseña una vez más con datos válidos."
+      ],
+      "datos_prueba": "Usuario: 'usuario_test', Contraseña actual correcta, nueva contraseña y confirmación que no cumplen las reglas 'N' veces.",
+      "resultado_esperado": "Después de 'N' intentos fallidos, el sistema debería mostrar un mensaje de error de bloqueo (ej. 'Demasiados intentos. Inténtelo de nuevo en 5 minutos') o deshabilitar temporalmente la funcionalidad de cambio de contraseña. El último intento válido debería ser rechazado por el bloqueo.",
+      "criterio_relacionado": "Ninguno (caso adicional)",
+      "complejidad": "media",
+      "origen": "ia",
+      "tiempo_estimado_min": 30
+    },
+    {
+      "id": "CP-007",
+      "titulo": "Cambio de contraseña si el usuario solo tiene una sesión activa",
+      "tipo": "happy_path",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Usuario 'usuario_test' autenticado con contraseña 'pass_unica' y sin ninguna otra sesión activa en ningún otro dispositivo.",
+      "pasos": [
+        "1) Navegar a la sección de 'Perfil' o 'Ajustes' donde se encuentra la opción de cambiar contraseña.",
+        "2) Ingresar 'pass_unica' en el campo 'Contraseña actual'.",
+        "3) Ingresar 'pass_nueva_unica' en el campo 'Nueva contraseña'.",
+        "4) Ingresar 'pass_nueva_unica' en el campo 'Confirmación de nueva contraseña'.",
+        "5) Hacer clic en el botón 'Guardar'."
+      ],
+      "datos_prueba": "Usuario: 'usuario_test', Contraseña actual: 'pass_unica', Nueva contraseña: 'pass_nueva_unica'.",
+      "resultado_esperado": "Se muestra un mensaje de éxito (ej. 'Contraseña actualizada correctamente'). El usuario permanece logueado en el dispositivo actual. No hay otras sesiones que cerrar, por lo que el impacto del criterio 5 es nulo en este caso.",
+      "criterio_relacionado": "1, 5",
+      "complejidad": "facil",
+      "origen": "ia",
+      "tiempo_estimado_min": 15
+    },
+    {
+      "titulo": "Contraseña actual: vacío",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de cambio de contraseña en perfil y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'Contraseña actual': (vacío)",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "Contraseña actual = (vacío)",
+      "resultado_esperado": "Se rechaza con un mensaje de validación que indica que el campo es obligatorio; no se guarda ni se envía nada.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-001"
+    },
+    {
+      "titulo": "Contraseña actual: solo espacios",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de cambio de contraseña en perfil y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'Contraseña actual': '     ' (5 espacios)",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "Contraseña actual = '     ' (5 espacios)",
+      "resultado_esperado": "Se trata como vacío: se rechaza con mensaje de validación; no se guarda.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-002"
+    },
+    {
+      "titulo": "Contraseña actual: 5000 caracteres",
+      "tipo": "limite",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de cambio de contraseña en perfil y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'Contraseña actual': 'A' repetido 5000 veces",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "Contraseña actual = 'A' repetido 5000 veces",
+      "resultado_esperado": "La pantalla no se rompe ni muestra un error técnico; el resultado (rechazo con mensaje o aceptación) coincide con el límite definido; si la historia no define esta regla, registrarlo como ambigüedad.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-003"
+    },
+    {
+      "titulo": "Contraseña actual: no se expone en texto plano",
+      "tipo": "seguridad",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de cambio de contraseña en perfil y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'Contraseña actual': cualquier contraseña válida",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "Contraseña actual = cualquier contraseña válida",
+      "resultado_esperado": "En web el campo enmascara el valor; en ninguna respuesta, URL ni mensaje de error aparece la contraseña en texto plano.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-004"
+    },
+    {
+      "titulo": "Nueva contraseña: vacío",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de cambio de contraseña en perfil y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'Nueva contraseña': (vacío)",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "Nueva contraseña = (vacío)",
+      "resultado_esperado": "Se rechaza con un mensaje de validación que indica que el campo es obligatorio; no se guarda ni se envía nada.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-005"
+    },
+    {
+      "titulo": "Nueva contraseña: solo espacios",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de cambio de contraseña en perfil y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'Nueva contraseña': '     ' (5 espacios)",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "Nueva contraseña = '     ' (5 espacios)",
+      "resultado_esperado": "Se trata como vacío: se rechaza con mensaje de validación; no se guarda.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-006"
+    },
+    {
+      "titulo": "Nueva contraseña: 5000 caracteres",
+      "tipo": "limite",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de cambio de contraseña en perfil y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'Nueva contraseña': 'A' repetido 5000 veces",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "Nueva contraseña = 'A' repetido 5000 veces",
+      "resultado_esperado": "La pantalla no se rompe ni muestra un error técnico; el resultado (rechazo con mensaje o aceptación) coincide con el límite definido; si la historia no define esta regla, registrarlo como ambigüedad.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-007"
+    },
+    {
+      "titulo": "Nueva contraseña: no se expone en texto plano",
+      "tipo": "seguridad",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de cambio de contraseña en perfil y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'Nueva contraseña': cualquier contraseña válida",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "Nueva contraseña = cualquier contraseña válida",
+      "resultado_esperado": "En web el campo enmascara el valor; en ninguna respuesta, URL ni mensaje de error aparece la contraseña en texto plano.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-008"
+    },
+    {
+      "titulo": "Confirmación de nueva contraseña: vacío",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de cambio de contraseña en perfil y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'Confirmación de nueva contraseña': (vacío)",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "Confirmación de nueva contraseña = (vacío)",
+      "resultado_esperado": "Se rechaza con un mensaje de validación que indica que el campo es obligatorio; no se guarda ni se envía nada.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-009"
+    },
+    {
+      "titulo": "Confirmación de nueva contraseña: solo espacios",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de cambio de contraseña en perfil y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'Confirmación de nueva contraseña': '     ' (5 espacios)",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "Confirmación de nueva contraseña = '     ' (5 espacios)",
+      "resultado_esperado": "Se trata como vacío: se rechaza con mensaje de validación; no se guarda.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-010"
+    },
+    {
+      "titulo": "Confirmación de nueva contraseña: 5000 caracteres",
+      "tipo": "limite",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de cambio de contraseña en perfil y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'Confirmación de nueva contraseña': 'A' repetido 5000 veces",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "Confirmación de nueva contraseña = 'A' repetido 5000 veces",
+      "resultado_esperado": "La pantalla no se rompe ni muestra un error técnico; el resultado (rechazo con mensaje o aceptación) coincide con el límite definido; si la historia no define esta regla, registrarlo como ambigüedad.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-011"
+    },
+    {
+      "titulo": "Confirmación de nueva contraseña: no se expone en texto plano",
+      "tipo": "seguridad",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Formulario de cambio de contraseña en perfil y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'Confirmación de nueva contraseña': cualquier contraseña válida",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "Confirmación de nueva contraseña = cualquier contraseña válida",
+      "resultado_esperado": "En web el campo enmascara el valor; en ninguna respuesta, URL ni mensaje de error aparece la contraseña en texto plano.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-012"
+    },
+    {
+      "titulo": "Doble clic rápido en el botón de enviar",
+      "tipo": "concurrencia",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Pantalla web en Formulario de cambio de contraseña en perfil disponible y datos válidos para completarla.",
+      "pasos": [
+        "Completar el formulario con datos válidos.",
+        "Hacer doble clic rápido en el botón principal de envío.",
+        "Revisar el resultado en pantalla y, si es posible, las peticiones de red o los registros creados."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "La acción se ejecuta una sola vez: no se crean registros duplicados ni aparecen errores; el botón se deshabilita o ignora el segundo clic mientras procesa.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-013"
+    },
+    {
+      "titulo": "Botón Atrás del navegador tras completar el flujo",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Pantalla web en Formulario de cambio de contraseña en perfil disponible y datos válidos para completarla.",
+      "pasos": [
+        "Completar el flujo principal hasta ver el resultado final.",
+        "Presionar el botón Atrás del navegador.",
+        "Observar la pantalla mostrada e intentar volver a enviar."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "No se reenvía el formulario ni se duplica la acción; no se expone información privada si la sesión ya no corresponde; la pantalla no muestra errores técnicos.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-014"
+    },
+    {
+      "titulo": "Recargar la página después de enviar",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Pantalla web en Formulario de cambio de contraseña en perfil disponible y datos válidos para completarla.",
+      "pasos": [
+        "Completar el flujo principal hasta ver el resultado final.",
+        "Recargar la página (F5).",
+        "Revisar el estado de la pantalla y de los datos."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "No se duplica la acción ni se reenvían datos sin aviso; la pantalla se muestra en un estado coherente.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-015"
+    },
+    {
+      "titulo": "Completar y enviar solo con el teclado",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Pantalla web en Formulario de cambio de contraseña en perfil disponible y datos válidos para completarla.",
+      "pasos": [
+        "Abrir la pantalla sin usar el mouse.",
+        "Recorrer los campos con Tab y completarlos; enviar con Enter.",
+        "Observar el orden del foco y si se distingue visualmente."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "Todos los campos y botones son alcanzables con Tab en orden lógico, el foco es visible y Enter envía el formulario.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-016"
+    },
+    {
+      "titulo": "Visualización en pantalla móvil (375 px de ancho)",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "baja",
+      "precondiciones": "Pantalla web en Formulario de cambio de contraseña en perfil disponible y datos válidos para completarla.",
+      "pasos": [
+        "Abrir la pantalla con un ancho de 375 px (herramientas de desarrollador o un celular).",
+        "Completar y enviar el formulario.",
+        "Revisar el diseño en pantalla."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "No hay desplazamiento horizontal, ningún texto o botón queda cortado y todos los controles se pueden usar.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-017"
+    }
+  ],
+  "campos": [
+    {
+      "nombre": "Contraseña actual",
+      "tipo": "password",
+      "capa": "web",
+      "obligatorio": true,
+      "contexto": "Formulario de cambio de contraseña en perfil",
+      "explicito": true
+    },
+    {
+      "nombre": "Nueva contraseña",
+      "tipo": "password",
+      "capa": "web",
+      "obligatorio": true,
+      "contexto": "Formulario de cambio de contraseña en perfil",
+      "explicito": true
+    },
+    {
+      "nombre": "Confirmación de nueva contraseña",
+      "tipo": "password",
+      "capa": "web",
+      "obligatorio": true,
+      "contexto": "Formulario de cambio de contraseña en perfil",
+      "explicito": true
+    }
+  ],
+  "_uso_tokens": {
+    "entrada": 1679,
+    "salida": 3561
+  },
+  "_texto_corrupto": false
+}

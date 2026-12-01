@@ -1,0 +1,396 @@
+{
+  "resumen": "Esta funcionalidad permite a los clientes aplicar un cupón de descuento a su carrito de compras en la interfaz web, afectando el subtotal y no el costo de envío. El mayor riesgo radica en los cálculos incorrectos del descuento y las validaciones de las reglas de negocio de los cupones.",
+  "capa": "web",
+  "ambiguedades": [
+    {
+      "pregunta": "¿Cuál es el formato exacto de los códigos de cupón (alfanumérico, mayúsculas/minúsculas, largo máximo)?",
+      "impacto": "Podrían existir problemas con cupones que el usuario escribe incorrectamente si no hay una validación clara de formato, o si el sistema es sensible a mayúsculas/minúsculas y no se informa al usuario."
+    },
+    {
+      "pregunta": "¿Qué mensaje se muestra si se intenta aplicar un segundo cupón cuando ya hay uno activo?",
+      "impacto": "La experiencia del usuario podría ser confusa si no se le informa claramente por qué no puede aplicar otro cupón."
+    },
+    {
+      "pregunta": "¿Se puede aplicar un cupón a un carrito vacío? Si no, ¿qué mensaje se muestra?",
+      "impacto": "Un usuario podría intentar aplicar un cupón sin productos, esperando un comportamiento claro (mensaje de error o botón deshabilitado)."
+    },
+    {
+      "pregunta": "¿Qué ocurre si el cupón es válido, pero el descuento resultante hace que el subtotal sea negativo o cero? ¿Hay un límite de descuento máximo?",
+      "impacto": "Podría generarse una compra gratuita o un saldo negativo, lo cual es un error grave en la lógica de negocio."
+    },
+    {
+      "pregunta": "¿El 'subtotal' del que se descuenta el porcentaje incluye o excluye impuestos?",
+      "impacto": "Un cálculo incorrecto del descuento si no se aclara la base sobre la que se aplica el porcentaje."
+    }
+  ],
+  "supuestos": [
+    "Los códigos de cupón son alfanuméricos y son sensibles a mayúsculas/minúsculas.",
+    "El botón 'Aplicar' se deshabilita mientras se procesa la solicitud para evitar doble clic.",
+    "El descuento se aplica sobre el subtotal antes de impuestos, si aplica.",
+    "Existe un límite de un cupón activo por carrito.",
+    "El sistema permite borrar un cupón aplicado para luego aplicar otro si el usuario lo desea. Si no lo permite, el flujo de 'segundo cupón' sería 'no se puede reemplazar'."
+  ],
+  "casos": [
+    {
+      "id": "CP-001",
+      "titulo": "Aplicar un cupón válido y verificar el descuento en el subtotal (excluyendo envío)",
+      "tipo": "happy_path",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Cliente con una cuenta y sesión iniciada. Carrito con al menos un producto con precio. Existe un cupón activo 'VERANO20' que otorga un 20% de descuento y nunca ha sido usado por el cliente actual. Costo de envío definido.",
+      "pasos": [
+        "1) Navegar a la página del carrito.",
+        "2) Verificar el subtotal de los productos y el costo de envío.",
+        "3) Introducir 'VERANO20' en el campo 'Código de cupón'.",
+        "4) Hacer clic en el botón 'Aplicar'."
+      ],
+      "datos_prueba": "Producto A: $100. Producto B: $50. Subtotal inicial: $150. Envío: $10. Cupón: VERANO20 (20% de descuento).",
+      "resultado_esperado": "El cupón se aplica correctamente. El subtotal de los productos se actualiza a $120 ($150 - 20%). El costo de envío sigue siendo $10. El total final de la compra se actualiza a $130 ($120 + $10).",
+      "criterio_relacionado": "1, 2",
+      "complejidad": "media",
+      "origen": "ia",
+      "tiempo_estimado_min": 30
+    },
+    {
+      "id": "CP-002",
+      "titulo": "Intento de aplicar un cupón vencido",
+      "tipo": "validacion",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Cliente con una cuenta y sesión iniciada. Carrito con al menos un producto. Existe un cupón 'OTOÑO10' cuya fecha de vencimiento ya pasó.",
+      "pasos": [
+        "1) Navegar a la página del carrito.",
+        "2) Introducir 'OTOÑO10' en el campo 'Código de cupón'.",
+        "3) Hacer clic en el botón 'Aplicar'."
+      ],
+      "datos_prueba": "Cupón: OTOÑO10 (vencido).",
+      "resultado_esperado": "Se muestra el mensaje 'El cupón ha vencido' en la interfaz. El subtotal del carrito no cambia.",
+      "criterio_relacionado": "3",
+      "complejidad": "facil",
+      "origen": "ia",
+      "tiempo_estimado_min": 15
+    },
+    {
+      "id": "CP-003",
+      "titulo": "Intento de aplicar un cupón inexistente",
+      "tipo": "validacion",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Cliente con una cuenta y sesión iniciada. Carrito con al menos un producto.",
+      "pasos": [
+        "1) Navegar a la página del carrito.",
+        "2) Introducir 'CUPONINVALIDO' en el campo 'Código de cupón'.",
+        "3) Hacer clic en el botón 'Aplicar'."
+      ],
+      "datos_prueba": "Cupón: CUPONINVALIDO (no existe).",
+      "resultado_esperado": "Se muestra el mensaje 'Cupón no válido' en la interfaz. El subtotal del carrito no cambia.",
+      "criterio_relacionado": "4",
+      "complejidad": "facil",
+      "origen": "ia",
+      "tiempo_estimado_min": 15
+    },
+    {
+      "id": "CP-004",
+      "titulo": "Intentar aplicar un segundo cupón cuando ya hay uno activo",
+      "tipo": "limite",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Cliente con una cuenta y sesión iniciada. Carrito con un producto. Ya se ha aplicado un cupón válido 'PRIMERO10' y el descuento se ha reflejado en el subtotal. Existe otro cupón válido 'SEGUNDO15' que no ha sido usado por el cliente.",
+      "pasos": [
+        "1) Verificar que el cupón 'PRIMERO10' está aplicado.",
+        "2) Introducir 'SEGUNDO15' en el campo 'Código de cupón'.",
+        "3) Hacer clic en el botón 'Aplicar'."
+      ],
+      "datos_prueba": "Cupón aplicado: PRIMERO10. Cupón a aplicar: SEGUNDO15. Subtotal inicial: $100. Envío: $10.",
+      "resultado_esperado": "Se muestra un mensaje informando que ya hay un cupón aplicado y no se puede aplicar otro (por ejemplo, 'Solo se puede aplicar un cupón por compra' o 'Ya tienes un cupón aplicado'). El subtotal y el total de la compra no deben cambiar, manteniendo el descuento del 'PRIMERO10'.",
+      "criterio_relacionado": "5",
+      "complejidad": "media",
+      "origen": "ia",
+      "tiempo_estimado_min": 30
+    },
+    {
+      "id": "CP-005",
+      "titulo": "Intento de aplicar un cupón que ya fue utilizado por el mismo cliente",
+      "tipo": "validacion",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Cliente con una cuenta y sesión iniciada. Carrito con al menos un producto. Existe un cupón 'DESCUENTO5' que ya fue utilizado por este mismo cliente en una compra anterior.",
+      "pasos": [
+        "1) Navegar a la página del carrito.",
+        "2) Introducir 'DESCUENTO5' en el campo 'Código de cupón'.",
+        "3) Hacer clic en el botón 'Aplicar'."
+      ],
+      "datos_prueba": "Cupón: DESCUENTO5 (usado previamente por el cliente actual).",
+      "resultado_esperado": "Se muestra un mensaje indicando que el cupón ya fue usado por este cliente (por ejemplo, 'Este cupón ya ha sido utilizado por ti'). El subtotal del carrito no cambia.",
+      "criterio_relacionado": "6",
+      "complejidad": "media",
+      "origen": "ia",
+      "tiempo_estimado_min": 30
+    },
+    {
+      "id": "CP-006",
+      "titulo": "Aplicar cupón y luego navegar fuera y volver a la página del carrito",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Cliente con una cuenta y sesión iniciada. Carrito con al menos un producto. Existe un cupón válido 'APLICADO10' que no ha sido usado por el cliente.",
+      "pasos": [
+        "1) Navegar a la página del carrito.",
+        "2) Introducir 'APLICADO10' en el campo 'Código de cupón'.",
+        "3) Hacer clic en el botón 'Aplicar'.",
+        "4) Verificar que el descuento se aplicó.",
+        "5) Navegar a otra sección del sitio (ej. página de productos).",
+        "6) Volver a la página del carrito."
+      ],
+      "datos_prueba": "Producto A: $100. Subtotal inicial: $100. Envío: $10. Cupón: APLICADO10 (10% de descuento).",
+      "resultado_esperado": "El cupón 'APLICADO10' debe seguir aplicado y el descuento debe reflejarse correctamente en el subtotal. El campo 'Código de cupón' puede estar vacío o mostrar el código aplicado, pero el descuento debe persistir.",
+      "criterio_relacionado": "Ninguno (caso adicional)",
+      "complejidad": "media",
+      "origen": "ia",
+      "tiempo_estimado_min": 30
+    },
+    {
+      "id": "CP-007",
+      "titulo": "Intentar aplicar un cupón con carrito vacío",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Cliente con una cuenta y sesión iniciada. Carrito vacío.",
+      "pasos": [
+        "1) Navegar a la página del carrito.",
+        "2) Introducir 'CUPONVACIO' en el campo 'Código de cupón'.",
+        "3) Hacer clic en el botón 'Aplicar'."
+      ],
+      "datos_prueba": "Cupón: CUPONVACIO (válido).",
+      "resultado_esperado": "Se muestra un mensaje de error indicando que no se puede aplicar un cupón a un carrito vacío (ej. 'El carrito está vacío, agregue productos para aplicar un cupón'). El campo del cupón se mantiene como estaba.",
+      "criterio_relacionado": "Ninguno (caso adicional)",
+      "complejidad": "facil",
+      "origen": "ia",
+      "tiempo_estimado_min": 15
+    },
+    {
+      "titulo": "Código de cupón: vacío",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Página del carrito de compras y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'Código de cupón': (vacío)",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "Código de cupón = (vacío)",
+      "resultado_esperado": "Se rechaza con un mensaje de validación que indica que el campo es obligatorio; no se guarda ni se envía nada.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-001"
+    },
+    {
+      "titulo": "Código de cupón: solo espacios",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Página del carrito de compras y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'Código de cupón': '     ' (5 espacios)",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "Código de cupón = '     ' (5 espacios)",
+      "resultado_esperado": "Se trata como vacío: se rechaza con mensaje de validación; no se guarda.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-002"
+    },
+    {
+      "titulo": "Código de cupón: 5000 caracteres",
+      "tipo": "limite",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Página del carrito de compras y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'Código de cupón': 'A' repetido 5000 veces",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "Código de cupón = 'A' repetido 5000 veces",
+      "resultado_esperado": "La pantalla no se rompe ni muestra un error técnico; el resultado (rechazo con mensaje o aceptación) coincide con el límite definido; si la historia no define esta regla, registrarlo como ambigüedad.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-003"
+    },
+    {
+      "titulo": "Código de cupón: emojis y caracteres Unicode",
+      "tipo": "limite",
+      "capa": "web",
+      "prioridad": "baja",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Página del carrito de compras y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'Código de cupón': Ñandú 😀 日本語 – “comillas”",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "Código de cupón = Ñandú 😀 日本語 – “comillas”",
+      "resultado_esperado": "La pantalla no se rompe ni muestra un error técnico; el valor se procesa y se muestra sin corromperse, o se rechaza con un mensaje de validación.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-004"
+    },
+    {
+      "titulo": "Código de cupón: intento de XSS",
+      "tipo": "seguridad",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Página del carrito de compras y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'Código de cupón': <script>alert(1)</script>",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "Código de cupón = <script>alert(1)</script>",
+      "resultado_esperado": "No se ejecuta ningún script en la página ni en pantallas donde se muestre el valor; La pantalla no se rompe ni muestra un error técnico; el valor se rechaza o se almacena escapado como texto.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-005"
+    },
+    {
+      "titulo": "Código de cupón: intento de inyección SQL",
+      "tipo": "seguridad",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Página del carrito de compras y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'Código de cupón': ' OR '1'='1' --",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "Código de cupón = ' OR '1'='1' --",
+      "resultado_esperado": "El valor se trata como dato: no altera la consulta, no devuelve datos de otros registros; La pantalla no se rompe ni muestra un error técnico.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-006"
+    },
+    {
+      "titulo": "Doble clic rápido en el botón de enviar",
+      "tipo": "concurrencia",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Pantalla web en Página del carrito de compras disponible y datos válidos para completarla.",
+      "pasos": [
+        "Completar el formulario con datos válidos.",
+        "Hacer doble clic rápido en el botón principal de envío.",
+        "Revisar el resultado en pantalla y, si es posible, las peticiones de red o los registros creados."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "La acción se ejecuta una sola vez: no se crean registros duplicados ni aparecen errores; el botón se deshabilita o ignora el segundo clic mientras procesa.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-007"
+    },
+    {
+      "titulo": "Botón Atrás del navegador tras completar el flujo",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Pantalla web en Página del carrito de compras disponible y datos válidos para completarla.",
+      "pasos": [
+        "Completar el flujo principal hasta ver el resultado final.",
+        "Presionar el botón Atrás del navegador.",
+        "Observar la pantalla mostrada e intentar volver a enviar."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "No se reenvía el formulario ni se duplica la acción; no se expone información privada si la sesión ya no corresponde; la pantalla no muestra errores técnicos.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-008"
+    },
+    {
+      "titulo": "Recargar la página después de enviar",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Pantalla web en Página del carrito de compras disponible y datos válidos para completarla.",
+      "pasos": [
+        "Completar el flujo principal hasta ver el resultado final.",
+        "Recargar la página (F5).",
+        "Revisar el estado de la pantalla y de los datos."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "No se duplica la acción ni se reenvían datos sin aviso; la pantalla se muestra en un estado coherente.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-009"
+    },
+    {
+      "titulo": "Completar y enviar solo con el teclado",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Pantalla web en Página del carrito de compras disponible y datos válidos para completarla.",
+      "pasos": [
+        "Abrir la pantalla sin usar el mouse.",
+        "Recorrer los campos con Tab y completarlos; enviar con Enter.",
+        "Observar el orden del foco y si se distingue visualmente."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "Todos los campos y botones son alcanzables con Tab en orden lógico, el foco es visible y Enter envía el formulario.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-010"
+    },
+    {
+      "titulo": "Visualización en pantalla móvil (375 px de ancho)",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "baja",
+      "precondiciones": "Pantalla web en Página del carrito de compras disponible y datos válidos para completarla.",
+      "pasos": [
+        "Abrir la pantalla con un ancho de 375 px (herramientas de desarrollador o un celular).",
+        "Completar y enviar el formulario.",
+        "Revisar el diseño en pantalla."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "No hay desplazamiento horizontal, ningún texto o botón queda cortado y todos los controles se pueden usar.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-011"
+    }
+  ],
+  "campos": [
+    {
+      "nombre": "Código de cupón",
+      "tipo": "texto",
+      "capa": "web",
+      "obligatorio": true,
+      "contexto": "Página del carrito de compras",
+      "explicito": true
+    }
+  ],
+  "_uso_tokens": {
+    "entrada": 1708,
+    "salida": 3470
+  },
+  "_texto_corrupto": false
+}

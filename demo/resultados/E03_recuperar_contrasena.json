@@ -1,0 +1,436 @@
+{
+  "resumen": "Permite a los usuarios que olvidaron su contraseña iniciar un proceso de recuperación para crear una nueva mediante un enlace enviado por correo, protegiendo la privacidad de los usuarios registrados.",
+  "capa": "ambas",
+  "ambiguedades": [
+    {
+      "pregunta": "¿Cuáles son las reglas específicas de la nueva contraseña (longitud mínima/máxima, caracteres especiales, números, etc.)? La historia solo menciona 'las mismas reglas del registro'.",
+      "impacto": "No se pueden diseñar casos de prueba exhaustivos para la validación de la nueva contraseña, pudiendo llevar a vulnerabilidades de seguridad o a una mala experiencia de usuario."
+    },
+    {
+      "pregunta": "¿Cuál es el contenido exacto del correo electrónico de recuperación de contraseña (remitente, asunto, cuerpo del mensaje, texto del enlace, etc.)?",
+      "impacto": "El usuario podría no entender el correo o percibirlo como spam, impactando la usabilidad y la tasa de recuperación de cuentas."
+    },
+    {
+      "pregunta": "¿Qué ocurre si un usuario solicita múltiples enlaces de recuperación de contraseña? ¿Los enlaces anteriores se invalidan inmediatamente o siguen siendo válidos hasta su expiración?",
+      "impacto": "Podría haber ambigüedad sobre qué enlace es válido, generando frustración al usuario o incluso un posible vector de ataque si se pueden encadenar solicitudes."
+    },
+    {
+      "pregunta": "¿Cómo se maneja el reenvío del correo de recuperación si el usuario no lo recibe o tarda en llegar?",
+      "impacto": "Podría llevar a una mala experiencia de usuario si no hay una forma clara de reenviar el correo, o si el reenvío no invalida el enlace anterior."
+    },
+    {
+      "pregunta": "¿Qué mensaje específico de éxito se muestra al usuario después de solicitar la recuperación, tanto para correos registrados como no registrados?",
+      "impacto": "Si los mensajes no son idénticos o no son suficientemente claros, la funcionalidad podría fallar en su objetivo de evitar la enumeración de usuarios."
+    },
+    {
+      "pregunta": "¿Existe un límite de intentos fallidos de envío de correo de recuperación antes de bloquear temporalmente a un usuario o una dirección IP?",
+      "impacto": "Sin un límite, el sistema podría ser vulnerable a ataques de denegación de servicio o a intentos de enumeración masiva."
+    }
+  ],
+  "supuestos": [
+    "La pantalla de 'Recuperar Contraseña' tiene un campo para ingresar el correo electrónico y un botón de 'Enviar'.",
+    "Después de hacer clic en el enlace de recuperación, el usuario es redirigido a una pantalla donde puede ingresar y confirmar su nueva contraseña.",
+    "La pantalla de nueva contraseña tiene un campo para 'Nueva Contraseña' y otro para 'Confirmar Nueva Contraseña'.",
+    "Existe un mecanismo para que la aplicación web se comunique con el servicio de envío de correos y la API de autenticación para generar y validar los tokens de recuperación."
+  ],
+  "casos": [
+    {
+      "id": "CP-001",
+      "titulo": "Solicitud y restablecimiento de contraseña exitoso para usuario registrado",
+      "tipo": "happy_path",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Usuario 'usuario_existente@example.com' registrado con contraseña 'ContrasenaActual123!'.",
+      "pasos": [
+        "1) Navegar a la pantalla de 'Recuperar Contraseña'.",
+        "2) Ingresar 'usuario_existente@example.com' en el campo de correo electrónico.",
+        "3) Hacer clic en el botón 'Enviar'.",
+        "4) Abrir el correo recibido en 'usuario_existente@example.com' y hacer clic en el enlace de restablecimiento.",
+        "5) En la pantalla de restablecimiento, ingresar 'NuevaContrasena456!' en 'Nueva Contraseña' y 'Confirmar Nueva Contraseña'.",
+        "6) Hacer clic en 'Restablecer Contraseña'.",
+        "7) Intentar iniciar sesión con 'usuario_existente@example.com' y 'NuevaContrasena456!'."
+      ],
+      "datos_prueba": "Correo: usuario_existente@example.com, Nueva Contraseña: NuevaContrasena456!",
+      "resultado_esperado": "Se muestra un mensaje de éxito al solicitar el enlace. El usuario es redirigido a la pantalla de restablecimiento, puede ingresar la nueva contraseña y el inicio de sesión es exitoso con la nueva contraseña. El enlace de recuperación ya no es válido.",
+      "criterio_relacionado": "1, 3, 4",
+      "complejidad": "media",
+      "origen": "ia",
+      "tiempo_estimado_min": 30
+    },
+    {
+      "id": "CP-002",
+      "titulo": "Intento de recuperación para correo no registrado (sin revelar existencia)",
+      "tipo": "seguridad",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Correo 'no_registrado@example.com' no existe en el sistema.",
+      "pasos": [
+        "1) Navegar a la pantalla de 'Recuperar Contraseña'.",
+        "2) Ingresar 'no_registrado@example.com' en el campo de correo electrónico.",
+        "3) Hacer clic en el botón 'Enviar'."
+      ],
+      "datos_prueba": "Correo: no_registrado@example.com",
+      "resultado_esperado": "Se muestra exactamente el mismo mensaje de éxito que se muestra para un correo registrado (por ejemplo, 'Si el correo electrónico está registrado, se enviará un enlace de recuperación.'). No se envía ningún correo electrónico a 'no_registrado@example.com'.",
+      "criterio_relacionado": "5",
+      "complejidad": "facil",
+      "origen": "ia",
+      "tiempo_estimado_min": 15
+    },
+    {
+      "id": "CP-003",
+      "titulo": "Uso de enlace de recuperación después de expirar (30 minutos)",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Usuario 'usuario_expira@example.com' registrado. Se ha solicitado un enlace de recuperación y han transcurrido más de 30 minutos desde su envío.",
+      "pasos": [
+        "1) Solicitar un enlace de recuperación para 'usuario_expira@example.com'.",
+        "2) Esperar al menos 31 minutos.",
+        "3) Abrir el correo recibido y hacer clic en el enlace de restablecimiento."
+      ],
+      "datos_prueba": "Correo: usuario_expira@example.com",
+      "resultado_esperado": "El enlace de restablecimiento no funciona. El usuario es redirigido a una página de error o a la pantalla de recuperación con un mensaje indicando que el enlace ha expirado ('El enlace de recuperación ha expirado, por favor, solicita uno nuevo.'). No se permite restablecer la contraseña.",
+      "criterio_relacionado": "2",
+      "complejidad": "media",
+      "origen": "ia",
+      "tiempo_estimado_min": 30
+    },
+    {
+      "id": "CP-004",
+      "titulo": "Reutilización del mismo enlace de recuperación después de un uso exitoso",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Usuario 'usuario_reuso@example.com' registrado. Se ha completado exitosamente un proceso de restablecimiento de contraseña con un enlace.",
+      "pasos": [
+        "1) Solicitar un enlace de recuperación para 'usuario_reuso@example.com'.",
+        "2) Utilizar el enlace para restablecer la contraseña exitosamente (como en CP-001).",
+        "3) Intentar hacer clic en el *mismo* enlace de recuperación otra vez."
+      ],
+      "datos_prueba": "Correo: usuario_reuso@example.com",
+      "resultado_esperado": "El enlace no funciona. El usuario es redirigido a una página de error o a la pantalla de recuperación con un mensaje indicando que el enlace ya ha sido utilizado ('El enlace de recuperación ya ha sido utilizado, por favor, solicita uno nuevo si es necesario.'). No se permite restablecer la contraseña.",
+      "criterio_relacionado": "3",
+      "complejidad": "media",
+      "origen": "ia",
+      "tiempo_estimado_min": 30
+    },
+    {
+      "id": "CP-005",
+      "titulo": "Intento de establecer nueva contraseña con reglas de registro incumplidas",
+      "tipo": "validacion",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Usuario 'usuario_validacion@example.com' registrado. Se ha solicitado y accedido a la pantalla de restablecimiento de contraseña.",
+      "pasos": [
+        "1) Solicitar un enlace de recuperación para 'usuario_validacion@example.com' y acceder a la pantalla de restablecimiento.",
+        "2) Ingresar una contraseña que no cumple las reglas (ej. 'short' si mínimo es 8 caracteres, '123' si requiere letras, 'pass' si requiere un símbolo, etc.) en 'Nueva Contraseña' y 'Confirmar Nueva Contraseña'.",
+        "3) Hacer clic en 'Restablecer Contraseña'."
+      ],
+      "datos_prueba": "Correo: usuario_validacion@example.com, Nueva Contraseña: 'short' (asumiendo que es inválida)",
+      "resultado_esperado": "Se muestra un mensaje de error claro bajo los campos de contraseña indicando qué regla se ha incumplido (ej. 'La contraseña debe tener al menos 8 caracteres y contener un número y un carácter especial.'). La contraseña no se restablece y el usuario permanece en la pantalla de restablecimiento.",
+      "criterio_relacionado": "4",
+      "complejidad": "facil",
+      "origen": "ia",
+      "tiempo_estimado_min": 15
+    },
+    {
+      "id": "CP-006",
+      "titulo": "Intentar restablecer contraseña con nueva y confirmación que no coinciden",
+      "tipo": "validacion",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Usuario 'usuario_match@example.com' registrado. Se ha solicitado y accedido a la pantalla de restablecimiento de contraseña.",
+      "pasos": [
+        "1) Solicitar un enlace de recuperación para 'usuario_match@example.com' y acceder a la pantalla de restablecimiento.",
+        "2) Ingresar 'ContrasenaValida1!' en 'Nueva Contraseña'.",
+        "3) Ingresar 'ContrasenaValida2!' en 'Confirmar Nueva Contraseña'.",
+        "4) Hacer clic en 'Restablecer Contraseña'."
+      ],
+      "datos_prueba": "Correo: usuario_match@example.com, Nueva Contraseña: ContrasenaValida1!, Confirmar Nueva Contraseña: ContrasenaValida2!",
+      "resultado_esperado": "Se muestra un mensaje de error claro indicando que las contraseñas no coinciden ('Las contraseñas no coinciden.'). La contraseña no se restablece y el usuario permanece en la pantalla de restablecimiento.",
+      "criterio_relacionado": "Ninguno (caso adicional)",
+      "complejidad": "facil",
+      "origen": "ia",
+      "tiempo_estimado_min": 15
+    },
+    {
+      "id": "CP-007",
+      "titulo": "Navegación 'Atrás' después de solicitar el enlace",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Usuario 'usuario_back@example.com' registrado.",
+      "pasos": [
+        "1) Navegar a la pantalla de 'Recuperar Contraseña'.",
+        "2) Ingresar 'usuario_back@example.com' y hacer clic en 'Enviar'.",
+        "3) Una vez que se muestre el mensaje de éxito, hacer clic en el botón 'Atrás' del navegador."
+      ],
+      "datos_prueba": "Correo: usuario_back@example.com",
+      "resultado_esperado": "El navegador regresa a la pantalla de 'Recuperar Contraseña'. No se intenta enviar un nuevo correo automáticamente ni se muestra un mensaje de error inesperado.",
+      "criterio_relacionado": "Ninguno (caso adicional)",
+      "complejidad": "facil",
+      "origen": "ia",
+      "tiempo_estimado_min": 15
+    },
+    {
+      "id": "CP-008",
+      "titulo": "Reenvío del enlace de recuperación con un nuevo enlace generado (supuesto)",
+      "tipo": "happy_path",
+      "capa": "api",
+      "prioridad": "media",
+      "precondiciones": "Usuario 'usuario_multiple@example.com' registrado. No ha recibido el primer correo o lo ha perdido. (Supuesto: nuevas solicitudes invalidan las anteriores)",
+      "pasos": [
+        "1) Usuario solicita un enlace de recuperación para 'usuario_multiple@example.com'.",
+        "2) Sin usar el primer enlace, el usuario solicita un *segundo* enlace de recuperación para el mismo correo.",
+        "3) Usar el segundo enlace para restablecer la contraseña.",
+        "4) Intentar usar el *primer* enlace enviado."
+      ],
+      "datos_prueba": "Correo: usuario_multiple@example.com, Nueva Contraseña: ContrasenaNuevaX!",
+      "resultado_esperado": "El segundo enlace permite restablecer la contraseña con éxito. El primer enlace enviado se ha invalidado por la segunda solicitud y produce un mensaje de error 'El enlace de recuperación ya ha sido utilizado o invalidado'.",
+      "criterio_relacionado": "Ninguno (caso adicional)",
+      "complejidad": "media",
+      "origen": "ia",
+      "tiempo_estimado_min": 30
+    },
+    {
+      "titulo": "Correoelectronico: vacío",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Pantalla de 'Recuperar Contraseña' y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'correoElectronico': (vacío)",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "correoElectronico = (vacío)",
+      "resultado_esperado": "Se rechaza con un mensaje de validación que indica que el campo es obligatorio; no se guarda ni se envía nada.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-001"
+    },
+    {
+      "titulo": "Correoelectronico: solo espacios",
+      "tipo": "negativo",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Pantalla de 'Recuperar Contraseña' y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'correoElectronico': '     ' (5 espacios)",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "correoElectronico = '     ' (5 espacios)",
+      "resultado_esperado": "Se trata como vacío: se rechaza con mensaje de validación; no se guarda.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-002"
+    },
+    {
+      "titulo": "Correoelectronico: 5000 caracteres",
+      "tipo": "limite",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Pantalla de 'Recuperar Contraseña' y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'correoElectronico': 'A' repetido 5000 veces",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "correoElectronico = 'A' repetido 5000 veces",
+      "resultado_esperado": "La pantalla no se rompe ni muestra un error técnico; el resultado (rechazo con mensaje o aceptación) coincide con el límite definido; si la historia no define esta regla, registrarlo como ambigüedad.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-003"
+    },
+    {
+      "titulo": "Correoelectronico: intento de XSS",
+      "tipo": "seguridad",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Pantalla de 'Recuperar Contraseña' y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'correoElectronico': <script>alert(1)</script>",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "correoElectronico = <script>alert(1)</script>",
+      "resultado_esperado": "No se ejecuta ningún script en la página ni en pantallas donde se muestre el valor; La pantalla no se rompe ni muestra un error técnico; el valor se rechaza o se almacena escapado como texto.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-004"
+    },
+    {
+      "titulo": "Correoelectronico: intento de inyección SQL",
+      "tipo": "seguridad",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Pantalla de 'Recuperar Contraseña' y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'correoElectronico': ' OR '1'='1' --",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "correoElectronico = ' OR '1'='1' --",
+      "resultado_esperado": "El valor se trata como dato: no altera la consulta, no devuelve datos de otros registros; La pantalla no se rompe ni muestra un error técnico.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-005"
+    },
+    {
+      "titulo": "Correoelectronico: formato de correo inválido",
+      "tipo": "validacion",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Abrir la pantalla en Pantalla de 'Recuperar Contraseña' y completar los demás campos con datos válidos.",
+        "Ingresar en el campo 'correoElectronico': usuario@ | usuario.com | a b@c.com",
+        "Enviar el formulario y observar el mensaje o resultado en pantalla."
+      ],
+      "datos_prueba": "correoElectronico = usuario@ | usuario.com | a b@c.com",
+      "resultado_esperado": "Cada valor se rechaza con un mensaje de formato inválido; no se envía la petición ni se guarda.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-006"
+    },
+    {
+      "titulo": "Doble clic rápido en el botón de enviar",
+      "tipo": "concurrencia",
+      "capa": "web",
+      "prioridad": "alta",
+      "precondiciones": "Pantalla web en Pantalla de 'Recuperar Contraseña' disponible y datos válidos para completarla.",
+      "pasos": [
+        "Completar el formulario con datos válidos.",
+        "Hacer doble clic rápido en el botón principal de envío.",
+        "Revisar el resultado en pantalla y, si es posible, las peticiones de red o los registros creados."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "La acción se ejecuta una sola vez: no se crean registros duplicados ni aparecen errores; el botón se deshabilita o ignora el segundo clic mientras procesa.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-007"
+    },
+    {
+      "titulo": "Botón Atrás del navegador tras completar el flujo",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Pantalla web en Pantalla de 'Recuperar Contraseña' disponible y datos válidos para completarla.",
+      "pasos": [
+        "Completar el flujo principal hasta ver el resultado final.",
+        "Presionar el botón Atrás del navegador.",
+        "Observar la pantalla mostrada e intentar volver a enviar."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "No se reenvía el formulario ni se duplica la acción; no se expone información privada si la sesión ya no corresponde; la pantalla no muestra errores técnicos.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-008"
+    },
+    {
+      "titulo": "Recargar la página después de enviar",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Pantalla web en Pantalla de 'Recuperar Contraseña' disponible y datos válidos para completarla.",
+      "pasos": [
+        "Completar el flujo principal hasta ver el resultado final.",
+        "Recargar la página (F5).",
+        "Revisar el estado de la pantalla y de los datos."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "No se duplica la acción ni se reenvían datos sin aviso; la pantalla se muestra en un estado coherente.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "facil",
+      "tiempo_estimado_min": 15,
+      "origen": "plantilla",
+      "id": "CG-009"
+    },
+    {
+      "titulo": "Completar y enviar solo con el teclado",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "media",
+      "precondiciones": "Pantalla web en Pantalla de 'Recuperar Contraseña' disponible y datos válidos para completarla.",
+      "pasos": [
+        "Abrir la pantalla sin usar el mouse.",
+        "Recorrer los campos con Tab y completarlos; enviar con Enter.",
+        "Observar el orden del foco y si se distingue visualmente."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "Todos los campos y botones son alcanzables con Tab en orden lógico, el foco es visible y Enter envía el formulario.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-010"
+    },
+    {
+      "titulo": "Visualización en pantalla móvil (375 px de ancho)",
+      "tipo": "usabilidad",
+      "capa": "web",
+      "prioridad": "baja",
+      "precondiciones": "Pantalla web en Pantalla de 'Recuperar Contraseña' disponible y datos válidos para completarla.",
+      "pasos": [
+        "Abrir la pantalla con un ancho de 375 px (herramientas de desarrollador o un celular).",
+        "Completar y enviar el formulario.",
+        "Revisar el diseño en pantalla."
+      ],
+      "datos_prueba": "Datos válidos del flujo principal",
+      "resultado_esperado": "No hay desplazamiento horizontal, ningún texto o botón queda cortado y todos los controles se pueden usar.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "complejidad": "media",
+      "tiempo_estimado_min": 30,
+      "origen": "plantilla",
+      "id": "CG-011"
+    }
+  ],
+  "campos": [
+    {
+      "nombre": "correoElectronico",
+      "tipo": "email",
+      "capa": "web",
+      "obligatorio": true,
+      "contexto": "Pantalla de 'Recuperar Contraseña'",
+      "explicito": true
+    },
+    {
+      "nombre": "nuevaContrasena",
+      "tipo": "password",
+      "capa": "web",
+      "obligatorio": true,
+      "contexto": "Pantalla de 'Restablecer Contraseña'",
+      "explicito": false
+    },
+    {
+      "nombre": "confirmarContrasena",
+      "tipo": "password",
+      "capa": "web",
+      "obligatorio": true,
+      "contexto": "Pantalla de 'Restablecer Contraseña'",
+      "explicito": false
+    }
+  ],
+  "_uso_tokens": {
+    "entrada": 1684,
+    "salida": 4053
+  },
+  "_texto_corrupto": false
+}
