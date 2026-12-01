@@ -121,6 +121,22 @@ Los tokens de "salida" de Gemini incluyen su pensamiento interno. Casi todo el g
 - **Limitaciones previstas:** 3 repeticiones dan una estimación, no una certeza; las palabras clave del evaluador pueden
   subestimar sinónimos; y la capa gratuita de Gemini (20 solicitudes por día) no permite hacer esto sin facturación.
 
+## Experimento 9 · Agente de pruebas con errores sembrados (DISEÑO y calibración hechos; medición con el modelo real pendiente)
+- **Qué se construyó:** `agente_pruebas.py`, que toma casos de API del agente QA y el contrato OpenAPI, pide al modelo el
+  código `pytest`, lo revisa estáticamente, lo ejecuta aislado y mide cuántos de 5 errores sembrados detecta
+  (`demo_bugs/`, historia de transferencias). El detector no usa IA: una prueba detecta un error si pasa en la versión
+  correcta y falla en la variante con ese error; las que fallan en la correcta se marcan inválidas.
+- **Calibración del banco de pruebas (sin modelo):** suite completa hecha a mano 5/5, suite débil 0/5, suite
+  intermedia con una prueba inválida 2/5 (la inválida no cuenta). Si el detector no distinguiera estos niveles, la
+  medición no valdría nada.
+- **Hallazgos al construirlo:** (1) el subproceso fallaba al decodificar salidas con acentos en la consola de Windows;
+  (2) un archivo que no se puede importar se contaba como una prueba más; (3) con los 5 errores activos a la vez, B1
+  "enmascara" a B2 en una prueba (pasa por casualidad), lo que confirma que conviene medir cada error por separado.
+- **Hipótesis y criterio (fijados antes de medir):** con una sola solicitud al modelo, esperaba que escriba pruebas
+  ejecutables y detecte al menos 3 de 5 errores, con no más del 20 % de pruebas inválidas. Si detecta menos o escribe
+  muchas pruebas inválidas, el cuello de botella será la calidad del contrato y de los casos de entrada, no el generador.
+- **Pendiente:** correrlo con el modelo real (1 o 2 solicitudes) y anotar el resultado aquí, sea bueno o malo.
+
 ---
 
 ## Aprendizajes

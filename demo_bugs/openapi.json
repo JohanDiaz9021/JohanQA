@@ -1,0 +1,68 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "API de transferencias",
+    "version": "1.0.0",
+    "description": "Contrato de la API bajo prueba. Es la única fuente válida de endpoints, campos y códigos de estado."
+  },
+  "x-datos-de-prueba": {
+    "autenticacion": "Enviar el encabezado Authorization: Bearer <token>.",
+    "tokens": {"token-ana": "usuaria ana", "token-beto": "usuario beto"},
+    "cuentas_precargadas": {
+      "ACC-001": {"duenio": "ana", "saldo": 1000.00},
+      "ACC-002": {"duenio": "ana", "saldo": 50.00},
+      "ACC-003": {"duenio": "beto", "saldo": 8000.00},
+      "ACC-004": {"duenio": "beto", "saldo": 200.00}
+    },
+    "reglas_de_negocio": [
+      "El monto mínimo de una transferencia es 1.00 (el valor 1.00 es válido).",
+      "No se puede transferir más que el saldo disponible (transferir exactamente el saldo es válido).",
+      "El límite diario acumulado de una cuenta de origen es 5000.00.",
+      "La cuenta de origen debe pertenecer al usuario autenticado.",
+      "Al completarse, se descuenta el monto del origen y se suma al destino."
+    ],
+    "estado": "Cada prueba recibe una API nueva con estos datos de partida (no hay que limpiar nada entre pruebas)."
+  },
+  "paths": {
+    "/api/transferencias": {
+      "post": {
+        "summary": "Crea una transferencia entre dos cuentas",
+        "security": [{"bearer": []}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {
+            "type": "object",
+            "required": ["cuenta_origen", "cuenta_destino", "monto"],
+            "properties": {
+              "cuenta_origen": {"type": "string", "example": "ACC-001"},
+              "cuenta_destino": {"type": "string", "example": "ACC-004"},
+              "monto": {"type": "number", "example": 25.50}
+            }
+          }}}
+        },
+        "responses": {
+          "201": {"description": "Transferencia creada. Cuerpo: id, cuenta_origen, cuenta_destino, monto, saldo_origen, saldo_destino (saldos ya actualizados)."},
+          "400": {"description": "Cuerpo inválido, campos faltantes o con tipo incorrecto. Cuerpo: {\"error\": texto}."},
+          "401": {"description": "Falta el token o es inválido."},
+          "403": {"description": "La cuenta de origen no pertenece al usuario autenticado."},
+          "404": {"description": "La cuenta de origen o la de destino no existe."},
+          "422": {"description": "Regla de negocio incumplida: monto menor al mínimo (incluye cero y negativos), saldo insuficiente o límite diario superado. Cuerpo: {\"error\": texto}."}
+        }
+      }
+    },
+    "/api/cuentas/{cuenta_id}": {
+      "get": {
+        "summary": "Consulta el saldo de una cuenta propia",
+        "security": [{"bearer": []}],
+        "parameters": [{"name": "cuenta_id", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {"description": "Cuerpo: {\"id\": texto, \"saldo\": número}."},
+          "401": {"description": "Falta el token o es inválido."},
+          "403": {"description": "La cuenta no pertenece al usuario autenticado."},
+          "404": {"description": "La cuenta no existe."}
+        }
+      }
+    }
+  },
+  "components": {"securitySchemes": {"bearer": {"type": "http", "scheme": "bearer"}}}
+}

@@ -228,17 +228,21 @@ def _espera_sugerida(mensaje: str, por_defecto: int) -> int:
     return min(int(float(m.group(1))) + 1, 90) if m else por_defecto
 
 
-def analizar_historia_gemini(cliente, historia: str, modo: str = "completo") -> dict:
-    """Misma tarea con Gemini: en vez de la herramienta forzada, se le pasa el esquema JSON."""
+def gemini_json(cliente, sistema: str, contenido: str, esquema: dict, max_salida: int | None = None) -> dict:
+    """Pide a Gemini una respuesta JSON que cumpla `esquema`, con reintentos y manejo de cuota y de red.
+
+    Es la base de todas las tareas con Gemini (generar casos, escribir pruebas, redactar informes): así los
+    reintentos, la cuota diaria y el conteo de tokens se comportan igual en todas.
+    """
     import time
 
     from google.genai import errors, types
 
     config = types.GenerateContentConfig(
-        system_instruction=prompt_sistema(modo),
+        system_instruction=sistema,
         response_mime_type="application/json",
-        response_json_schema=herramienta(modo)["input_schema"],
-        max_output_tokens=MAX_TOKENS * 2,  # Gemini cuenta aquí también su "pensamiento" interno
+        response_json_schema=esquema,
+        max_output_tokens=max_salida or MAX_TOKENS * 2,  # Gemini cuenta aquí también su "pensamiento" interno
     )
     # GEMINI_THINKING: tokens máximos de pensamiento (0 = sin pensar, -1 = automático). Sin definir = automático.
     pensamiento = os.getenv("GEMINI_THINKING")
@@ -246,11 +250,7 @@ def analizar_historia_gemini(cliente, historia: str, modo: str = "completo") -> 
         config.thinking_config = types.ThinkingConfig(thinking_budget=int(pensamiento))
     for intento in range(len(ESPERAS_REINTENTO) + 1):
         try:
-            respuesta = cliente.models.generate_content(
-                model=MODELOS["gemini"],
-                contents=f"Diseña los casos de prueba para esta historia de usuario:\n\n{historia}",
-                config=config,
-            )
+            respuesta = cliente.models.generate_content(model=MODELOS["gemini"], contents=contenido, config=config)
             break
         except errors.APIError as e:
             mensaje = str(e)
@@ -282,6 +282,37 @@ def analizar_historia_gemini(cliente, historia: str, modo: str = "completo") -> 
         "salida": (uso.candidates_token_count or 0) + (uso.thoughts_token_count or 0),
     }
     return resultado
+
+
+def claude_json(cliente, sistema: str, contenido: str, esquema: dict, max_salida: int | None = None,
+                nombre: str = "registrar_resultado") -> dict:
+    """Lo mismo con Claude: la herramienta forzada obliga a responder con la estructura del esquema."""
+    respuesta = cliente.messages.create(
+        model=MODELOS["claude"], max_tokens=max_salida or MAX_TOKENS, system=sistema,
+        tools=[{"name": nombre, "description": "Registra el resultado con la estructura indicada.", "input_schema": esquema}],
+        tool_choice={"type": "tool", "name": nombre}, messages=[{"role": "user", "content": contenido}],
+    )
+    if respuesta.stop_reason == "max_tokens":
+        raise RuntimeError("La respuesta se cortó por límite de tokens. Sube el máximo o pide menos contenido.")
+    for bloque in respuesta.content:
+        if bloque.type == "tool_use" and bloque.name == nombre:
+            resultado = dict(bloque.input)
+            resultado["_uso_tokens"] = {"entrada": respuesta.usage.input_tokens, "salida": respuesta.usage.output_tokens}
+            return resultado
+    raise RuntimeError("El modelo no devolvió el resultado en el formato esperado.")
+
+
+def llamar_json(cliente, proveedor: str, sistema: str, contenido: str, esquema: dict, max_salida: int | None = None) -> dict:
+    """Punto único para pedir JSON estructurado al proveedor elegido."""
+    if proveedor == "gemini":
+        return gemini_json(cliente, sistema, contenido, esquema, max_salida)
+    return claude_json(cliente, sistema, contenido, esquema, max_salida)
+
+
+def analizar_historia_gemini(cliente, historia: str, modo: str = "completo") -> dict:
+    """Generar casos de prueba con Gemini: en vez de la herramienta forzada, se le pasa el esquema JSON."""
+    return gemini_json(cliente, prompt_sistema(modo),
+                       f"Diseña los casos de prueba para esta historia de usuario:\n\n{historia}", herramienta(modo)["input_schema"])
 
 
 def combinar_casos(resultado: dict, modo: str) -> dict:

@@ -22,6 +22,8 @@ JohanQA/
 ├── qa_agent.py               ← el agente: prompt, salida estructurada, validaciones
 ├── plantillas.py             ← casos genéricos generados con código (sin IA)
 ├── evaluar.py                ← el evaluador con puntaje (Fase 3)
+├── agente_pruebas.py         ← escribe, ejecuta y evalúa pruebas pytest (Fases 4 y 5)
+├── demo_bugs/                ← API de transferencias con 5 errores sembrados y su contrato OpenAPI
 ├── app.py                    ← interfaz web (Streamlit)
 ├── demo.py                   ← carga de la demo
 ├── exportar.py               ← exportación a Excel con formato
@@ -180,9 +182,42 @@ Plantilla de bitácora:
 - Conclusión: (lo mantengo o lo revierto, y por qué)
 ```
 
+## Agente de pruebas: de los casos al código y a los defectos (Fases 4 y 5, versión mínima)
+
+El agente QA propone *qué* probar; este paso escribe el código de las pruebas, lo ejecuta y reporta lo que
+encuentra. Para poder **medirlo** hay un banco de pruebas: una API de transferencias (`demo_bugs/`) con
+**cinco errores sembrados** a propósito (un mínimo mal comparado, un límite diario que no se acumula, una
+cuenta ajena que se puede usar, un saldo exacto que se rechaza y montos negativos aceptados).
+
+```bash
+pip install -r requirements-dev.txt                  # incluye Flask, necesario para el banco de pruebas
+python agente_pruebas.py                             # genera con el modelo (1 solicitud) y evalúa
+python agente_pruebas.py --informe-ia                # además redacta los defectos con el modelo (1 solicitud más)
+python agente_pruebas.py --pruebas mi_archivo.py     # evalúa pruebas ya escritas, sin llamar a ninguna API
+```
+
+Cómo funciona:
+1. Toma los casos de API que diseñó el agente QA y el contrato OpenAPI (`demo_bugs/openapi.json`) y pide al
+   modelo el código `pytest` (`prompts/generador_pruebas.md`). Anclarlo al contrato reduce los endpoints inventados.
+2. **Revisa el código antes de ejecutarlo** (imports, `open`, `eval`, acceso a atributos internos, nombres
+   repetidos...) y, si hay problemas, pide una corrección; si persisten, no lo ejecuta.
+3. Lo ejecuta en un subproceso **sin tus claves** y con tiempo límite.
+4. **Detector objetivo, sin IA:** una prueba *detecta* un error si pasa en la versión correcta y falla en la
+   variante que tiene ese error. Las que fallan en la versión correcta son *inválidas* (el modelo esperó algo que
+   el contrato no dice) y no cuentan. Resultado: "errores detectados: k de 5" y cuántas pruebas eran inválidas.
+5. Redacta un informe (`demo_bugs/salida/<fecha>/informe.md`); con `--informe-ia`, el modelo agrupa las fallas en
+   defectos con pasos, esperado, obtenido, causa probable (como hipótesis, porque no ve el código), impacto y sugerencia.
+
+**El banco de pruebas está calibrado:** una suite completa escrita a mano detecta 5 de 5, una débil que solo
+prueba lo obvio detecta 0 y una intermedia con una prueba inválida detecta 2 (las pruebas automáticas lo verifican).
+
+Límites honestos: los errores los sembró el autor en una API pequeña, así que "k de 5" no generaliza a un sistema
+real; la revisión estática y el subproceso **no son un sandbox completo**, por lo que no debe usarse con una API
+real ni con código de un modelo que no controlas; y **todavía no se midió con el modelo real** (ver `BITACORA.md`).
+
 ## Pruebas automáticas
 
-El proyecto se prueba a sí mismo: más de 160 pruebas con `pytest` que **no llaman a ninguna API** (el agente se
+El proyecto se prueba a sí mismo: más de 240 pruebas con `pytest` que **no llaman a ninguna API** (el agente se
 simula) y que corren solas en GitHub Actions en cada push.
 
 ```bash
@@ -198,8 +233,9 @@ que las pruebas detectan los fallos.
 ## Límites y privacidad
 
 **Lo que esta herramienta NO es**
-- No ejecuta las pruebas: propone casos, ambigüedades y una estimación de tiempo. Generar y ejecutar
-  código de pruebas (pytest, Playwright) es la siguiente etapa, todavía sin hacer.
+- El agente QA no ejecuta pruebas: propone casos, ambigüedades y una estimación de tiempo. El agente de
+  pruebas sí genera y ejecuta pytest, pero solo para APIs y probado en un banco de pruebas pequeño; Playwright
+  (web) todavía no está hecho.
 - No sustituye a una persona de QA. La interfaz exige marcar que se revisaron los casos antes de exportar,
   y esa revisión es parte del diseño, no un trámite.
 - No conoce tu aplicación: trabaja solo con el texto de la historia. Si la historia es pobre, lo dice con

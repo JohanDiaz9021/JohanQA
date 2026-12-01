@@ -1,0 +1,545 @@
+{
+  "resumen": "Esta funcionalidad permite a un cliente autenticado transferir dinero de una de sus cuentas a otra cuenta. El mayor riesgo radica en la correcta aplicación de las reglas de negocio sobre saldos, límites de monto y la autorización de la cuenta de origen, así como la integridad transaccional.",
+  "capa": "api",
+  "ambiguedades": [
+    {
+      "pregunta": "¿Cuál es el formato exacto de los números de cuenta (longitud, caracteres permitidos, prefijos)?",
+      "impacto": "Podría llevar a validaciones incorrectas en la entrada o a no encontrar cuentas existentes."
+    },
+    {
+      "pregunta": "¿Qué ocurre si la 'cuenta_destino' no existe en el sistema?",
+      "impacto": "La transferencia podría fallar o quedar en un estado inconsistente sin una gestión clara del error."
+    },
+    {
+      "pregunta": "¿Qué ocurre si la 'cuenta_origen' o 'cuenta_destino' están inactivas, bloqueadas o tienen alguna otra restricción?",
+      "impacto": "Se podrían realizar transferencias no válidas o fallar transferencias legítimas, afectando la experiencia del usuario y la seguridad financiera."
+    },
+    {
+      "pregunta": "¿El límite máximo diario de 5,000.00 es por transacción o es un monto acumulado a lo largo del día para el usuario autenticado?",
+      "impacto": "Si es acumulado, la lógica de validación debe considerar transacciones previas en el mismo día. Si no se aclara, podría haber una brecha de seguridad que permita transferir más del límite diario con múltiples transacciones pequeñas."
+    },
+    {
+      "pregunta": "¿Las cuentas de origen y destino pueden ser la misma? ¿Cuál sería el comportamiento esperado en ese caso?",
+      "impacto": "Podría generar una transferencia de cero efecto o un error inesperado. Es importante definir si se permite o no y qué mensaje se muestra."
+    },
+    {
+      "pregunta": "¿Cuál es la precisión decimal esperada para el monto (ej. dos decimales, cuatro decimales)?",
+      "impacto": "Podría haber errores de redondeo o rechazo de montos válidos si la validación no coincide con la lógica de negocio."
+    },
+    {
+      "pregunta": "¿Cuál es la respuesta de la API (códigos de estado HTTP, estructura del cuerpo, mensajes de error) para cada uno de los escenarios de error (saldo insuficiente, cuenta no encontrada, etc.)?",
+      "impacto": "La ausencia de mensajes de error claros dificulta la depuración y la experiencia de usuario en el frontend."
+    }
+  ],
+  "supuestos": [
+    "Los números de cuenta son identificadores únicos y están en formato de texto.",
+    "El monto se refiere a la moneda predeterminada del banco y acepta hasta dos decimales.",
+    "El límite máximo diario de 5,000.00 es acumulativo para el usuario autenticado, considerando las transferencias realizadas en las últimas 24 horas.",
+    "La autenticación se realiza mediante un token de sesión válido.",
+    "Las cuentas deben estar activas para poder realizar o recibir una transferencia.",
+    "La cuenta de origen y destino no pueden ser la misma para una transferencia, si se intenta, debe ser rechazada."
+  ],
+  "casos": [
+    {
+      "id": "CP-001",
+      "titulo": "Transferencia exitosa de dinero entre cuentas del mismo usuario",
+      "tipo": "happy_path",
+      "capa": "api",
+      "prioridad": "alta",
+      "precondiciones": "Usuario autenticado con cuenta A (ID: 123) con saldo suficiente (ej. 1000.00) y cuenta B (ID: 456) con saldo inicial (ej. 200.00). Ambas cuentas pertenecen al usuario autenticado.",
+      "pasos": [
+        "Enviar una solicitud POST a /api/transferencias con cuenta_origen='123', cuenta_destino='456', monto='100.00'."
+      ],
+      "datos_prueba": "{'cuenta_origen': '123', 'cuenta_destino': '456', 'monto': 100.00}",
+      "resultado_esperado": "Respuesta 200 OK. La cuenta 123 debe tener un saldo de 900.00. La cuenta 456 debe tener un saldo de 300.00. El cuerpo de la respuesta indica el éxito de la operación.",
+      "criterio_relacionado": "1, 5",
+      "origen": "ia"
+    },
+    {
+      "id": "CP-002",
+      "titulo": "No se puede transferir más del saldo disponible en la cuenta de origen",
+      "tipo": "validacion",
+      "capa": "api",
+      "prioridad": "alta",
+      "precondiciones": "Usuario autenticado con cuenta A (ID: 123) con saldo de 500.00. Existe cuenta B (ID: 456).",
+      "pasos": [
+        "Enviar una solicitud POST a /api/transferencias con cuenta_origen='123', cuenta_destino='456', monto='500.01'."
+      ],
+      "datos_prueba": "{'cuenta_origen': '123', 'cuenta_destino': '456', 'monto': 500.01}",
+      "resultado_esperado": "Respuesta 422 Unprocessable Entity (o similar, ej. 400 Bad Request) con un mensaje claro indicando 'Saldo insuficiente'. Los saldos de las cuentas no deben cambiar.",
+      "criterio_relacionado": "2",
+      "origen": "ia"
+    },
+    {
+      "id": "CP-003",
+      "titulo": "Transferencia con monto mínimo permitido",
+      "tipo": "limite",
+      "capa": "api",
+      "prioridad": "media",
+      "precondiciones": "Usuario autenticado con cuenta A (ID: 123) con saldo de 10.00. Cuenta B (ID: 456) existente. Saldo inicial cuenta B: 100.00.",
+      "pasos": [
+        "Enviar una solicitud POST a /api/transferencias con cuenta_origen='123', cuenta_destino='456', monto='1.00'."
+      ],
+      "datos_prueba": "{'cuenta_origen': '123', 'cuenta_destino': '456', 'monto': 1.00}",
+      "resultado_esperado": "Respuesta 200 OK. La cuenta 123 debe tener un saldo de 9.00. La cuenta 456 debe tener un saldo de 101.00.",
+      "criterio_relacionado": "3, 5",
+      "origen": "ia"
+    },
+    {
+      "id": "CP-004",
+      "titulo": "Transferencia rechazada por monto menor al mínimo",
+      "tipo": "validacion",
+      "capa": "api",
+      "prioridad": "alta",
+      "precondiciones": "Usuario autenticado con cuenta A (ID: 123) con saldo de 10.00. Cuenta B (ID: 456) existente.",
+      "pasos": [
+        "Enviar una solicitud POST a /api/transferencias con cuenta_origen='123', cuenta_destino='456', monto='0.99'."
+      ],
+      "datos_prueba": "{'cuenta_origen': '123', 'cuenta_destino': '456', 'monto': 0.99}",
+      "resultado_esperado": "Respuesta 422 Unprocessable Entity (o similar) con un mensaje claro indicando 'El monto mínimo de transferencia es 1.00'. Los saldos de las cuentas no deben cambiar.",
+      "criterio_relacionado": "3",
+      "origen": "ia"
+    },
+    {
+      "id": "CP-005",
+      "titulo": "Transferencia con monto igual al máximo diario permitido (acumulado)",
+      "tipo": "limite",
+      "capa": "api",
+      "prioridad": "media",
+      "precondiciones": "Usuario autenticado con cuenta A (ID: 123) con saldo de 6000.00. Cuenta B (ID: 456) existente. El usuario ha realizado transferencias por un total de 4000.00 hoy.",
+      "pasos": [
+        "Enviar una solicitud POST a /api/transferencias con cuenta_origen='123', cuenta_destino='456', monto='1000.00'."
+      ],
+      "datos_prueba": "{'cuenta_origen': '123', 'cuenta_destino': '456', 'monto': 1000.00}",
+      "resultado_esperado": "Respuesta 200 OK. La cuenta 123 debe ver su saldo reducido en 1000.00. La cuenta 456 debe ver su saldo aumentado en 1000.00. El total transferido por el usuario hoy debe ser 5000.00.",
+      "criterio_relacionado": "3, 5",
+      "origen": "ia"
+    },
+    {
+      "id": "CP-006",
+      "titulo": "Transferencia rechazada por exceder el monto máximo diario permitido (acumulado)",
+      "tipo": "validacion",
+      "capa": "api",
+      "prioridad": "alta",
+      "precondiciones": "Usuario autenticado con cuenta A (ID: 123) con saldo de 6000.00. Cuenta B (ID: 456) existente. El usuario ya ha transferido 4999.00 hoy.",
+      "pasos": [
+        "Enviar una solicitud POST a /api/transferencias con cuenta_origen='123', cuenta_destino='456', monto='2.00'."
+      ],
+      "datos_prueba": "{'cuenta_origen': '123', 'cuenta_destino': '456', 'monto': 2.00}",
+      "resultado_esperado": "Respuesta 422 Unprocessable Entity (o similar) con un mensaje claro indicando 'Se excede el límite máximo diario de transferencia (5000.00)'. Los saldos de las cuentas no deben cambiar. El total transferido por el usuario hoy debe seguir siendo 4999.00.",
+      "criterio_relacionado": "3",
+      "origen": "ia"
+    },
+    {
+      "id": "CP-007",
+      "titulo": "No se puede transferir desde una cuenta que no pertenece al usuario autenticado",
+      "tipo": "seguridad",
+      "capa": "api",
+      "prioridad": "alta",
+      "precondiciones": "Usuario autenticado (User A) con cuenta X (ID: 789). Cuenta Y (ID: 123) pertenece a otro usuario (User B) con saldo suficiente. Cuenta Z (ID: 456) existe.",
+      "pasos": [
+        "User A envía una solicitud POST a /api/transferencias con cuenta_origen='123' (cuenta de User B), cuenta_destino='456', monto='100.00'."
+      ],
+      "datos_prueba": "{'cuenta_origen': '123', 'cuenta_destino': '456', 'monto': 100.00}",
+      "resultado_esperado": "Respuesta 403 Forbidden o 401 Unauthorized (si la verificación de propiedad de cuenta es antes de autenticación, aunque 403 es más apropiado si está autenticado pero no autorizado) con un mensaje 'La cuenta de origen no le pertenece' o 'Acceso denegado'. Los saldos de las cuentas no deben cambiar.",
+      "criterio_relacionado": "4",
+      "origen": "ia"
+    },
+    {
+      "id": "CP-008",
+      "titulo": "Transferencia entre la misma cuenta de origen y destino es rechazada",
+      "tipo": "validacion",
+      "capa": "api",
+      "prioridad": "media",
+      "precondiciones": "Usuario autenticado con cuenta A (ID: 123) con saldo suficiente.",
+      "pasos": [
+        "Enviar una solicitud POST a /api/transferencias con cuenta_origen='123', cuenta_destino='123', monto='50.00'."
+      ],
+      "datos_prueba": "{'cuenta_origen': '123', 'cuenta_destino': '123', 'monto': 50.00}",
+      "resultado_esperado": "Respuesta 422 Unprocessable Entity (o similar) con un mensaje claro indicando 'La cuenta de origen y destino no pueden ser la misma'. El saldo de la cuenta no debe cambiar.",
+      "criterio_relacionado": "Ninguno (caso adicional)",
+      "origen": "ia"
+    },
+    {
+      "id": "CP-009",
+      "titulo": "Manejo de concurrencia: dos transferencias simultáneas agotando el saldo",
+      "tipo": "concurrencia",
+      "capa": "api",
+      "prioridad": "alta",
+      "precondiciones": "Usuario autenticado con cuenta A (ID: 123) con saldo de 100.00. Cuenta B (ID: 456) y Cuenta C (ID: 789) existentes.",
+      "pasos": [
+        "1. Iniciar dos solicitudes POST a /api/transferencias casi simultáneamente:",
+        "   - Solicitud 1: cuenta_origen='123', cuenta_destino='456', monto='100.00'",
+        "   - Solicitud 2: cuenta_origen='123', cuenta_destino='789', monto='1.00'"
+      ],
+      "datos_prueba": "Solicitud 1: {'cuenta_origen': '123', 'cuenta_destino': '456', 'monto': 100.00}, Solicitud 2: {'cuenta_origen': '123', 'cuenta_destino': '789', 'monto': 1.00}",
+      "resultado_esperado": "Una de las solicitudes (ej. Solicitud 1) debe retornar 200 OK y actualizar los saldos correctamente (cuenta 123: 0.00, cuenta 456: +100.00). La otra solicitud (ej. Solicitud 2) debe retornar 422 (o similar) con 'Saldo insuficiente' y sus saldos no deben cambiar. No debe haber condiciones de carrera que permitan que ambas transacciones se completen o que dejen la cuenta de origen con saldo negativo.",
+      "criterio_relacionado": "2, 5",
+      "origen": "ia"
+    },
+    {
+      "id": "CP-010",
+      "titulo": "Intentar transferencia desde cuenta de origen inexistente",
+      "tipo": "negativo",
+      "capa": "api",
+      "prioridad": "alta",
+      "precondiciones": "Usuario autenticado. La cuenta_origen 'XXXXX' no existe en el sistema.",
+      "pasos": [
+        "Enviar una solicitud POST a /api/transferencias con cuenta_origen='XXXXX', cuenta_destino='456', monto='50.00'."
+      ],
+      "datos_prueba": "{'cuenta_origen': 'XXXXX', 'cuenta_destino': '456', 'monto': 50.00}",
+      "resultado_esperado": "Respuesta 404 Not Found (o 422 Unprocessable Entity si se considera un error de validación) con un mensaje claro como 'Cuenta de origen no encontrada' o 'La cuenta XXXXX no existe o no le pertenece'. Los saldos de cualquier cuenta no deben cambiar.",
+      "criterio_relacionado": "Ninguno (caso adicional)",
+      "origen": "ia"
+    },
+    {
+      "id": "CP-011",
+      "titulo": "Intentar transferencia a cuenta de destino inexistente",
+      "tipo": "negativo",
+      "capa": "api",
+      "prioridad": "alta",
+      "precondiciones": "Usuario autenticado con cuenta A (ID: 123) con saldo suficiente. La cuenta_destino 'YYYYY' no existe en el sistema.",
+      "pasos": [
+        "Enviar una solicitud POST a /api/transferencias con cuenta_origen='123', cuenta_destino='YYYYY', monto='50.00'."
+      ],
+      "datos_prueba": "{'cuenta_origen': '123', 'cuenta_destino': 'YYYYY', 'monto': 50.00}",
+      "resultado_esperado": "Respuesta 404 Not Found (o 422 Unprocessable Entity) con un mensaje claro como 'Cuenta de destino no encontrada'. El saldo de la cuenta de origen (123) no debe cambiar.",
+      "criterio_relacionado": "Ninguno (caso adicional)",
+      "origen": "ia"
+    },
+    {
+      "titulo": "Cuenta_origen: vacío",
+      "tipo": "negativo",
+      "capa": "api",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Preparar una petición válida en POST /api/transferencias con todos los campos correctos.",
+        "Reemplazar el campo 'cuenta_origen' por: (vacío)",
+        "Enviar la petición y revisar el código de estado y el cuerpo de la respuesta."
+      ],
+      "datos_prueba": "cuenta_origen = (vacío)",
+      "resultado_esperado": "Se rechaza con un mensaje de validación que indica que el campo es obligatorio; no se guarda ni se envía nada.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "origen": "plantilla",
+      "id": "CG-001"
+    },
+    {
+      "titulo": "Cuenta_origen: solo espacios",
+      "tipo": "negativo",
+      "capa": "api",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Preparar una petición válida en POST /api/transferencias con todos los campos correctos.",
+        "Reemplazar el campo 'cuenta_origen' por: '     ' (5 espacios)",
+        "Enviar la petición y revisar el código de estado y el cuerpo de la respuesta."
+      ],
+      "datos_prueba": "cuenta_origen = '     ' (5 espacios)",
+      "resultado_esperado": "Se trata como vacío: se rechaza con mensaje de validación; no se guarda.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "origen": "plantilla",
+      "id": "CG-002"
+    },
+    {
+      "titulo": "Cuenta_origen: 5000 caracteres",
+      "tipo": "limite",
+      "capa": "api",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Preparar una petición válida en POST /api/transferencias con todos los campos correctos.",
+        "Reemplazar el campo 'cuenta_origen' por: 'A' repetido 5000 veces",
+        "Enviar la petición y revisar el código de estado y el cuerpo de la respuesta."
+      ],
+      "datos_prueba": "cuenta_origen = 'A' repetido 5000 veces",
+      "resultado_esperado": "La API no responde 5xx; el resultado (rechazo con mensaje o aceptación) coincide con el límite definido; si la historia no define esta regla, registrarlo como ambigüedad.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "origen": "plantilla",
+      "id": "CG-003"
+    },
+    {
+      "titulo": "Cuenta_origen: emojis y caracteres Unicode",
+      "tipo": "limite",
+      "capa": "api",
+      "prioridad": "baja",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Preparar una petición válida en POST /api/transferencias con todos los campos correctos.",
+        "Reemplazar el campo 'cuenta_origen' por: Ñandú 😀 日本語 – “comillas”",
+        "Enviar la petición y revisar el código de estado y el cuerpo de la respuesta."
+      ],
+      "datos_prueba": "cuenta_origen = Ñandú 😀 日本語 – “comillas”",
+      "resultado_esperado": "La API no responde 5xx; el valor se procesa y se muestra sin corromperse, o se rechaza con un mensaje de validación.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "origen": "plantilla",
+      "id": "CG-004"
+    },
+    {
+      "titulo": "Cuenta_origen: intento de XSS",
+      "tipo": "seguridad",
+      "capa": "api",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Preparar una petición válida en POST /api/transferencias con todos los campos correctos.",
+        "Reemplazar el campo 'cuenta_origen' por: <script>alert(1)</script>",
+        "Enviar la petición y revisar el código de estado y el cuerpo de la respuesta."
+      ],
+      "datos_prueba": "cuenta_origen = <script>alert(1)</script>",
+      "resultado_esperado": "No se ejecuta ningún script en la página ni en pantallas donde se muestre el valor; La API no responde 5xx; el valor se rechaza o se almacena escapado como texto.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "origen": "plantilla",
+      "id": "CG-005"
+    },
+    {
+      "titulo": "Cuenta_origen: intento de inyección SQL",
+      "tipo": "seguridad",
+      "capa": "api",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Preparar una petición válida en POST /api/transferencias con todos los campos correctos.",
+        "Reemplazar el campo 'cuenta_origen' por: ' OR '1'='1' --",
+        "Enviar la petición y revisar el código de estado y el cuerpo de la respuesta."
+      ],
+      "datos_prueba": "cuenta_origen = ' OR '1'='1' --",
+      "resultado_esperado": "El valor se trata como dato: no altera la consulta, no devuelve datos de otros registros; La API no responde 5xx.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "origen": "plantilla",
+      "id": "CG-006"
+    },
+    {
+      "titulo": "Cuenta_destino: vacío",
+      "tipo": "negativo",
+      "capa": "api",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Preparar una petición válida en POST /api/transferencias con todos los campos correctos.",
+        "Reemplazar el campo 'cuenta_destino' por: (vacío)",
+        "Enviar la petición y revisar el código de estado y el cuerpo de la respuesta."
+      ],
+      "datos_prueba": "cuenta_destino = (vacío)",
+      "resultado_esperado": "Se rechaza con un mensaje de validación que indica que el campo es obligatorio; no se guarda ni se envía nada.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "origen": "plantilla",
+      "id": "CG-007"
+    },
+    {
+      "titulo": "Cuenta_destino: solo espacios",
+      "tipo": "negativo",
+      "capa": "api",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Preparar una petición válida en POST /api/transferencias con todos los campos correctos.",
+        "Reemplazar el campo 'cuenta_destino' por: '     ' (5 espacios)",
+        "Enviar la petición y revisar el código de estado y el cuerpo de la respuesta."
+      ],
+      "datos_prueba": "cuenta_destino = '     ' (5 espacios)",
+      "resultado_esperado": "Se trata como vacío: se rechaza con mensaje de validación; no se guarda.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "origen": "plantilla",
+      "id": "CG-008"
+    },
+    {
+      "titulo": "Cuenta_destino: 5000 caracteres",
+      "tipo": "limite",
+      "capa": "api",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Preparar una petición válida en POST /api/transferencias con todos los campos correctos.",
+        "Reemplazar el campo 'cuenta_destino' por: 'A' repetido 5000 veces",
+        "Enviar la petición y revisar el código de estado y el cuerpo de la respuesta."
+      ],
+      "datos_prueba": "cuenta_destino = 'A' repetido 5000 veces",
+      "resultado_esperado": "La API no responde 5xx; el resultado (rechazo con mensaje o aceptación) coincide con el límite definido; si la historia no define esta regla, registrarlo como ambigüedad.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "origen": "plantilla",
+      "id": "CG-009"
+    },
+    {
+      "titulo": "Cuenta_destino: emojis y caracteres Unicode",
+      "tipo": "limite",
+      "capa": "api",
+      "prioridad": "baja",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Preparar una petición válida en POST /api/transferencias con todos los campos correctos.",
+        "Reemplazar el campo 'cuenta_destino' por: Ñandú 😀 日本語 – “comillas”",
+        "Enviar la petición y revisar el código de estado y el cuerpo de la respuesta."
+      ],
+      "datos_prueba": "cuenta_destino = Ñandú 😀 日本語 – “comillas”",
+      "resultado_esperado": "La API no responde 5xx; el valor se procesa y se muestra sin corromperse, o se rechaza con un mensaje de validación.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "origen": "plantilla",
+      "id": "CG-010"
+    },
+    {
+      "titulo": "Cuenta_destino: intento de XSS",
+      "tipo": "seguridad",
+      "capa": "api",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Preparar una petición válida en POST /api/transferencias con todos los campos correctos.",
+        "Reemplazar el campo 'cuenta_destino' por: <script>alert(1)</script>",
+        "Enviar la petición y revisar el código de estado y el cuerpo de la respuesta."
+      ],
+      "datos_prueba": "cuenta_destino = <script>alert(1)</script>",
+      "resultado_esperado": "No se ejecuta ningún script en la página ni en pantallas donde se muestre el valor; La API no responde 5xx; el valor se rechaza o se almacena escapado como texto.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "origen": "plantilla",
+      "id": "CG-011"
+    },
+    {
+      "titulo": "Cuenta_destino: intento de inyección SQL",
+      "tipo": "seguridad",
+      "capa": "api",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Preparar una petición válida en POST /api/transferencias con todos los campos correctos.",
+        "Reemplazar el campo 'cuenta_destino' por: ' OR '1'='1' --",
+        "Enviar la petición y revisar el código de estado y el cuerpo de la respuesta."
+      ],
+      "datos_prueba": "cuenta_destino = ' OR '1'='1' --",
+      "resultado_esperado": "El valor se trata como dato: no altera la consulta, no devuelve datos de otros registros; La API no responde 5xx.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "origen": "plantilla",
+      "id": "CG-012"
+    },
+    {
+      "titulo": "Monto: vacío",
+      "tipo": "negativo",
+      "capa": "api",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Preparar una petición válida en POST /api/transferencias con todos los campos correctos.",
+        "Reemplazar el campo 'monto' por: (vacío)",
+        "Enviar la petición y revisar el código de estado y el cuerpo de la respuesta."
+      ],
+      "datos_prueba": "monto = (vacío)",
+      "resultado_esperado": "Se rechaza con un mensaje de validación que indica que el campo es obligatorio; no se guarda ni se envía nada.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "origen": "plantilla",
+      "id": "CG-013"
+    },
+    {
+      "titulo": "Monto: igual a cero",
+      "tipo": "limite",
+      "capa": "api",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Preparar una petición válida en POST /api/transferencias con todos los campos correctos.",
+        "Reemplazar el campo 'monto' por: 0",
+        "Enviar la petición y revisar el código de estado y el cuerpo de la respuesta."
+      ],
+      "datos_prueba": "monto = 0",
+      "resultado_esperado": "El resultado (rechazo o aceptación) coincide con la regla de la historia; si la historia no define esta regla, registrarlo como ambigüedad; La API no responde 5xx; no queda estado inconsistente.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "origen": "plantilla",
+      "id": "CG-014"
+    },
+    {
+      "titulo": "Monto: valor negativo",
+      "tipo": "negativo",
+      "capa": "api",
+      "prioridad": "alta",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Preparar una petición válida en POST /api/transferencias con todos los campos correctos.",
+        "Reemplazar el campo 'monto' por: -1",
+        "Enviar la petición y revisar el código de estado y el cuerpo de la respuesta."
+      ],
+      "datos_prueba": "monto = -1",
+      "resultado_esperado": "Se rechaza con mensaje de validación salvo que la historia permita negativos; La API no responde 5xx.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "origen": "plantilla",
+      "id": "CG-015"
+    },
+    {
+      "titulo": "Monto: texto no numérico",
+      "tipo": "negativo",
+      "capa": "api",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Preparar una petición válida en POST /api/transferencias con todos los campos correctos.",
+        "Reemplazar el campo 'monto' por: abc",
+        "Enviar la petición y revisar el código de estado y el cuerpo de la respuesta."
+      ],
+      "datos_prueba": "monto = abc",
+      "resultado_esperado": "Se rechaza con mensaje de validación (en API, 4xx); La API no responde 5xx.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "origen": "plantilla",
+      "id": "CG-016"
+    },
+    {
+      "titulo": "Monto: valor extremadamente grande",
+      "tipo": "limite",
+      "capa": "api",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Preparar una petición válida en POST /api/transferencias con todos los campos correctos.",
+        "Reemplazar el campo 'monto' por: 999999999999999999999",
+        "Enviar la petición y revisar el código de estado y el cuerpo de la respuesta."
+      ],
+      "datos_prueba": "monto = 999999999999999999999",
+      "resultado_esperado": "La API no responde 5xx; se rechaza por fuera de rango o se maneja sin desbordamiento ni pérdida de precisión.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "origen": "plantilla",
+      "id": "CG-017"
+    },
+    {
+      "titulo": "Monto: demasiados decimales",
+      "tipo": "limite",
+      "capa": "api",
+      "prioridad": "media",
+      "precondiciones": "Sistema disponible y datos válidos para el resto de los campos.",
+      "pasos": [
+        "Preparar una petición válida en POST /api/transferencias con todos los campos correctos.",
+        "Reemplazar el campo 'monto' por: 10.999999",
+        "Enviar la petición y revisar el código de estado y el cuerpo de la respuesta."
+      ],
+      "datos_prueba": "monto = 10.999999",
+      "resultado_esperado": "El resultado coincide con la precisión definida; si la historia no define esta regla, registrarlo como ambigüedad; no se redondea en silencio un valor monetario.",
+      "criterio_relacionado": "Ninguno (plantilla estándar)",
+      "origen": "plantilla",
+      "id": "CG-018"
+    }
+  ],
+  "campos": [
+    {
+      "nombre": "cuenta_origen",
+      "tipo": "texto",
+      "capa": "api",
+      "obligatorio": true,
+      "contexto": "POST /api/transferencias"
+    },
+    {
+      "nombre": "cuenta_destino",
+      "tipo": "texto",
+      "capa": "api",
+      "obligatorio": true,
+      "contexto": "POST /api/transferencias"
+    },
+    {
+      "nombre": "monto",
+      "tipo": "numero",
+      "capa": "api",
+      "obligatorio": true,
+      "contexto": "POST /api/transferencias"
+    }
+  ],
+  "_uso_tokens": {
+    "entrada": 1360,
+    "salida": 5007
+  },
+  "_texto_corrupto": false
+}
