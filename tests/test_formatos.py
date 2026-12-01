@@ -151,3 +151,11 @@ def test_la_linea_de_comandos_guarda_tambien_el_archivo_feature(tmp_path):
     q.guardar(real, "historia_demo", tmp_path)
     assert (tmp_path / "historia_demo.feature").read_text(encoding="utf-8").startswith("# language: es")
     assert {p.suffix for p in tmp_path.iterdir()} == {".json", ".csv", ".feature"}
+
+
+def test_los_pasos_del_detalle_no_repiten_la_numeracion_del_modelo():
+    from exportar_formatos import pasos_a_markdown
+    pasos = ["1. Acceder a la página", "2. Rellenar datos:", "- Nombre: Ana", "○ Correo: a@b.com", "3. Registrarse"]
+    assert pasos_a_markdown(pasos).splitlines() == [
+        "1. Acceder a la página", "2. Rellenar datos:", "   - Nombre: Ana", "   - Correo: a@b.com", "3. Registrarse"]
+    assert pasos_a_markdown([]) == "—"

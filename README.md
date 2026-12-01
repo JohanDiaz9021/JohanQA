@@ -35,7 +35,11 @@ Sin ninguna clave configurada, la app arranca en **modo demo**: carga resultados
 para 5 historias de ejemplo, sin llamar a ninguna API ni gastar cuota. Puedes revisar los casos, editarlos, ver el
 tiempo estimado y descargar el Excel. Las validaciones en código sí se ejecutan en el momento.
 
-<!-- Pendiente: agregar aquí 2 o 3 capturas de la app en modo demo (carpeta docs/capturas/). -->
+![Inicio de la app en modo demo: historia, resumen y métricas](docs/capturas/01_inicio.png)
+
+![Tabla de casos editable con el tiempo estimado como rango](docs/capturas/02_casos.png)
+
+![Exportación habilitada tras la revisión humana: Excel, Gherkin, CSV de Jira y de Xray](docs/capturas/03_exportar.png)
 
 ## Cómo funciona
 

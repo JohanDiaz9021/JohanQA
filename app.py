@@ -19,7 +19,7 @@ import streamlit as st
 import demo as demo_mod
 import qa_agent as q
 from exportar import a_excel
-from exportar_formatos import a_csv_jira, a_csv_xray, a_gherkin
+from exportar_formatos import a_csv_jira, a_csv_xray, a_gherkin, pasos_a_markdown
 
 HISTORIAS_DIR = Path(__file__).parent / "historias"
 NUEVA = "Pegar una historia nueva"
@@ -249,8 +249,7 @@ if resultado:
             st.markdown("**Precondiciones**")
             st.write(caso["precondiciones"] or "—")
             st.markdown("**Pasos**")
-            pasos_md = "\n".join(f"{i}. {p}" for i, p in enumerate(caso["pasos"], 1))
-            st.markdown(pasos_md or "—")
+            st.markdown(pasos_a_markdown(caso["pasos"]))
             st.markdown("**Datos de prueba**")
             st.code(str(caso["datos_prueba"]) or "—", language=None, wrap_lines=True)
             st.markdown("**Resultado esperado**")

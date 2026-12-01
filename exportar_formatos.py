@@ -26,6 +26,22 @@ def _sin_numeracion(paso) -> str:
     return re.sub(r"^\s*\d+[.)]\s*", "", _una_linea(paso))
 
 
+def pasos_a_markdown(pasos: list[str]) -> str:
+    """Numera los pasos principales y deja como viñetas anidadas los que el modelo escribió con «-», «*» u «○».
+    El modelo suele numerar sus propios pasos: se quita esa numeración para no mostrar «1. 1. Abrir»."""
+    lineas, n = [], 0
+    for paso in pasos:
+        texto = str(paso).strip()
+        if not texto:
+            continue
+        if re.match(r"^[-*•○◦]\s+", texto):
+            lineas.append("   - " + re.sub(r"^[-*•○◦]\s+", "", texto))
+        else:
+            n += 1
+            lineas.append(f"{n}. " + _sin_numeracion(texto))
+    return "\n".join(lineas) or "—"
+
+
 def _etiqueta(valor) -> str:
     """Una etiqueta de Gherkin o de Jira no puede llevar espacios."""
     return re.sub(r"[^\w-]+", "-", _una_linea(valor).lower()).strip("-")

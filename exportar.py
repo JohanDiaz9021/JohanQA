@@ -63,7 +63,7 @@ def a_excel(resultado: dict, casos: list[dict], nombre_historia: str = "") -> by
     # --- Resumen ---
     h = libro.active
     h.title = "Resumen"
-    h.column_dimensions["A"].width = 26
+    h.column_dimensions["A"].width = 34
     h.column_dimensions["B"].width = 90
     por_prioridad = {p: sum(1 for c in casos if c.get("prioridad") == p) for p in ("alta", "media", "baja")}
     t_min, t_max = rango_total(casos)
