@@ -108,7 +108,8 @@ def _normalizar(nombre: str) -> str:
 
     sin_tildes = unicodedata.normalize("NFD", nombre.lower())
     sin_tildes = "".join(c for c in sin_tildes if unicodedata.category(c) != "Mn")
-    return "".join(c for c in sin_tildes if c.isalnum())
+    palabras = "".join(c if c.isalnum() else " " for c in sin_tildes).split()
+    return "".join(w for w in palabras if w not in {"de", "del", "la", "el", "los", "las"})
 
 
 def _pasos(capa: str, campo: str, contexto: str, valor: str) -> list[str]:
