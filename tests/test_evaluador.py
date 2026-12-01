@@ -164,6 +164,16 @@ def test_la_cuota_diaria_corta_la_medicion_y_la_marca_incompleta(entorno, monkey
     assert "Medición incompleta" in next((tmp / "reportes").iterdir()).read_text(encoding="utf-8")
 
 
+def test_si_la_primera_solicitud_ya_falla_no_queda_basura_ni_se_intenta_puntuar(entorno, monkeypatch, capsys):
+    estado, tmp = entorno
+    estado["falla_en"] = 1
+    assert correr("--etiqueta", "t", "-n", "1", "--solo", "E01,E02", monkeypatch=monkeypatch) == 1
+    salida = capsys.readouterr().out
+    assert estado["llamadas"] == 1 and "nada que puntuar" in salida and "No hay resultados crudos" not in salida
+    assert not list((tmp / "resultados").iterdir())          # la carpeta vacía se borró
+    assert not (tmp / "reportes").exists() or not list((tmp / "reportes").iterdir())
+
+
 def test_comparar_dos_mediciones_muestra_la_diferencia(entorno, monkeypatch, capsys):
     estado, tmp = entorno
     correr("--etiqueta", "A", "-n", "1", "--solo", "E01", monkeypatch=monkeypatch)

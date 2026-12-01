@@ -23,6 +23,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import statistics
 import subprocess
 import sys
@@ -496,6 +497,11 @@ def main() -> int:
         puntuar_carpeta(args.puntuar, args, nombres, reevaluando=True)
         return 0
     carpeta = generar(args, nombres)
+    if not any((carpeta / "crudo").glob("*.json")):
+        print("\nNo se completó ninguna solicitud, así que no hay nada que puntuar.")
+        if args.carpeta is None:  # carpeta recién creada y vacía: no dejar basura
+            shutil.rmtree(carpeta, ignore_errors=True)
+        return 1
     # La configuración se guarda al generar, para que --puntuar la conserve
     (carpeta / "puntaje.json").write_text(
         json.dumps({"config": config_actual(args.proveedor, args.modo, args.repeticiones, args.etiqueta)}, ensure_ascii=False),
