@@ -23,6 +23,31 @@ from pathlib import Path
 from plantillas import TIEMPO_POR_COMPLEJIDAD
 
 BASE_DIR = Path(__file__).parent
+
+
+def cargar_env(ruta: Path | None = None) -> None:
+    """Lee un archivo .env sencillo (CLAVE=valor) sin pisar las variables que ya existen en el entorno.
+
+    Así las claves no hay que escribirlas en cada terminal. El archivo .env está en .gitignore y nunca se sube.
+    Se evita depender de python-dotenv porque el formato que se necesita es mínimo.
+    """
+    if os.environ.get("QA_IGNORAR_ENV") == "1":  # las pruebas no deben depender del .env de quien las corre
+        return
+    ruta = ruta or BASE_DIR / ".env"
+    if not ruta.is_file():
+        return
+    for linea in ruta.read_text(encoding="utf-8").splitlines():
+        linea = linea.strip()
+        if not linea or linea.startswith("#") or "=" not in linea:
+            continue
+        nombre, _, valor = linea.partition("=")
+        nombre = nombre.strip().removeprefix("export ").strip()
+        valor = valor.strip().strip('"').strip("'")
+        if nombre and nombre not in os.environ:
+            os.environ[nombre] = valor
+
+
+cargar_env()
 PROMPT_PATH = BASE_DIR / "prompts" / "qa_system_prompt.md"
 RESULTADOS_DIR = BASE_DIR / "resultados"
 

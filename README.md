@@ -12,16 +12,35 @@ ambigüedades, supuestos y prioridades. Los resultados salen en JSON y en CSV
 JohanQA/
 ├── prompts/
 │   ├── qa_system_prompt.md   ← el "cerebro": aquí entrenas al agente
-│   └── modo_hibrido.md       ← reglas extra del modo híbrido
-├── historias/                ← historias de prueba (agrega las tuyas)
-├── resultados/               ← cada ejecución crea una carpeta con fecha, proveedor y modo
-├── qa_agent.py               ← el script
+│   ├── modo_hibrido.md       ← reglas extra del modo híbrido
+│   └── extras/               ← variantes de prompt para experimentos
+├── historias/                ← historias de ejemplo (agrega las tuyas)
+├── demo/                     ← resultados reales guardados para probar sin clave
+├── evaluacion/               ← 15 historias, lo esperado de cada una y reportes de medición
+├── tests/                    ← pruebas automáticas (pytest)
+├── resultados/               ← cada ejecución crea una carpeta (no se sube a git)
+├── qa_agent.py               ← el agente: prompt, salida estructurada, validaciones
 ├── plantillas.py             ← casos genéricos generados con código (sin IA)
+├── evaluar.py                ← el evaluador con puntaje (Fase 3)
 ├── app.py                    ← interfaz web (Streamlit)
+├── demo.py                   ← carga de la demo
 ├── exportar.py               ← exportación a Excel con formato
 ├── BITACORA.md               ← experimentos y aprendizajes
-└── requirements.txt
+├── .env.example              ← plantilla para tus claves
+└── LICENSE
 ```
+
+## Probarlo sin clave (modo demo)
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+Sin ninguna clave configurada, la app arranca en **modo demo**: carga resultados reales que el agente
+(Gemini) generó para 5 historias de ejemplo, sin llamar a ninguna API ni gastar cuota. Puedes revisar los
+casos, editarlos, ver el tiempo estimado y descargar el Excel. Las validaciones en código sí se ejecutan
+en el momento.
 
 ## Instalación
 
@@ -38,12 +57,22 @@ Necesitas la clave de al menos un proveedor:
 | Gemini (por defecto) | https://aistudio.google.com/apikey | `GEMINI_API_KEY` |
 | Claude | https://console.anthropic.com | `ANTHROPIC_API_KEY` |
 
-```powershell
-$env:GEMINI_API_KEY = "tu-clave"     # solo para esta terminal (PowerShell)
-setx GEMINI_API_KEY "tu-clave"       # permanente (abre otra terminal después)
+La forma más cómoda es un archivo `.env` en la raíz del proyecto:
+
+```bash
+cp .env.example .env        # Windows: copy .env.example .env
+# edita .env y completa GEMINI_API_KEY=...
 ```
 
-Nunca pongas la clave dentro del código ni la subas a GitHub.
+`.env` está en `.gitignore`, así que nunca se sube a git, y las variables que ya estén definidas en tu
+terminal tienen prioridad sobre el archivo. También puedes definirlas solo para la sesión:
+
+```powershell
+$env:GEMINI_API_KEY = "tu-clave"     # PowerShell, solo para esta terminal
+```
+
+Nunca pongas la clave dentro del código, en `.env.example` ni en una conversación o ticket: si se
+expone, revócala y crea otra.
 
 ## Uso
 
@@ -135,7 +164,7 @@ Plantilla de bitácora:
 
 ## Pruebas automáticas
 
-El proyecto se prueba a sí mismo: Más de 120 pruebas con `pytest` que **no llaman a ninguna API** (el agente se
+El proyecto se prueba a sí mismo: Más de 140 pruebas con `pytest` que **no llaman a ninguna API** (el agente se
 simula) y que corren solas en GitHub Actions en cada push.
 
 ```bash
@@ -147,6 +176,36 @@ Cubren las plantillas, las validaciones (incluida la regla de datos inventados),
 cuota diaria de Gemini, la exportación a Excel, el evaluador completo (puntaje, reanudar, re-puntuar,
 comparar) y la interfaz de Streamlit. Se comprobó con pruebas de mutación (romper el código a propósito)
 que las pruebas detectan los fallos.
+
+## Límites y privacidad
+
+**Lo que esta herramienta NO es**
+- No ejecuta las pruebas: propone casos, ambigüedades y una estimación de tiempo. Generar y ejecutar
+  código de pruebas (pytest, Playwright) es la siguiente etapa, todavía sin hacer.
+- No sustituye a una persona de QA. La interfaz exige marcar que se revisaron los casos antes de exportar,
+  y esa revisión es parte del diseño, no un trámite.
+- No conoce tu aplicación: trabaja solo con el texto de la historia. Si la historia es pobre, lo dice con
+  preguntas y evita inventar, pero puede equivocarse.
+
+**Calidad medida, con sus límites** (ver `BITACORA.md` y `evaluacion/`)
+- Es fuerte proponiendo casos y más débil planteando ambigüedades de fondo (medición parcial: 95 % en
+  casos, 52 % en ambigüedades). Esa brecha es el trabajo de entrenamiento en curso.
+- El modelo varía entre corridas: la misma historia puede dar 12 o 20 casos. Por eso el evaluador repite
+  cada historia y muestra rangos.
+- La regla que avisa de datos inventados solo cubre rutas, nombres de archivo y cifras con unidad; no
+  detecta todos los inventos.
+- Los tiempos son una estimación para planificar (fácil 15, media 30, compleja 60 minutos por caso), no
+  una medición. Con el modo híbrido una historia puede sumar muchas horas porque genera muchos casos.
+- El evaluador puntúa por palabras clave: puede no reconocer un sinónimo.
+
+**Privacidad y datos**
+- El texto de cada historia se envía al proveedor que elijas (Google o Anthropic). **No pegues historias
+  confidenciales** de un cliente o de tu empresa sin revisar antes los términos de ese proveedor.
+- Las capas gratuitas de algunos proveedores pueden usar los datos para mejorar sus productos; revisa los
+  términos vigentes. Para trabajo real conviene un plan de pago con términos de no entrenamiento o un
+  modelo local.
+- Las claves viven en variables de entorno o en `.env`, que no se sube. Los resultados (`resultados/`,
+  `evaluacion/resultados/`) tampoco. Los archivos de `demo/` son salidas sobre historias ficticias.
 
 ## Fases
 

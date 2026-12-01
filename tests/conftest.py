@@ -7,6 +7,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 
+os.environ["QA_IGNORAR_ENV"] = "1"  # el .env de quien corre las pruebas no debe influir en ellas
 os.environ["GEMINI_API_KEY"] = "clave-falsa-solo-para-pruebas"
 os.environ.pop("GEMINI_THINKING", None)
 

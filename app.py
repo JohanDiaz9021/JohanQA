@@ -16,6 +16,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+import demo as demo_mod
 import qa_agent as q
 from exportar import a_excel
 
@@ -71,43 +72,62 @@ def nombre_archivo(nombre: str) -> str:
 # ---------------------------------------------------------------- barra lateral
 with st.sidebar:
     st.header("Configuración")
-    proveedor = st.selectbox("Modelo", q.PROVEEDORES, help="Gemini es la opción por defecto del proyecto.")
+    modo_demo = st.toggle(
+        "Modo demo (sin clave de API)", value=not any(os.getenv(c) for c in q.CLAVES.values()), key="modo_demo",
+        help="Carga resultados reales ya guardados del agente. No llama a ninguna API ni gasta cuota.",
+    )
+    proveedor = st.selectbox("Modelo", q.PROVEEDORES, disabled=modo_demo, help="Gemini es la opción por defecto del proyecto.")
     modo = st.selectbox(
-        "Modo", q.MODOS,
+        "Modo", q.MODOS, disabled=modo_demo,
         help="hibrido: la IA hace lo específico y el código los casos genéricos. completo: la IA hace todo.",
     )
     pensamiento = None
     if proveedor == "gemini":
         opcion = st.selectbox(
-            "Pensamiento de Gemini", ["1024 (recomendado)", "Automático", "0 (sin pensar)"],
+            "Pensamiento de Gemini", ["1024 (recomendado)", "Automático", "0 (sin pensar)"], disabled=modo_demo,
             help="Menos pensamiento = menos tokens. Con 0 el texto a veces sale dañado y se reintenta solo.",
         )
         pensamiento = {"1024 (recomendado)": 1024, "Automático": None, "0 (sin pensar)": 0}[opcion]
     clave = q.CLAVES[proveedor]
-    if os.getenv(clave):
+    if modo_demo:
+        st.info("Modo demo: se muestran resultados reales guardados de Gemini. Para analizar tus propias historias, "
+                "configura una clave y desactiva el modo demo (ver README).")
+    elif os.getenv(clave):
         st.success(f"Clave {clave} detectada")
+        st.caption(f"Modelo: {q.MODELOS[proveedor]}")
     else:
         st.error(f"Falta la variable {clave}. Configúrala y reinicia la app (ver README).")
-    st.caption(f"Modelo: {q.MODELOS[proveedor]}")
 
 # ---------------------------------------------------------------- entrada
 st.title("Agente QA")
 st.caption("Pega una historia de usuario, revisa los casos que propone el agente y exporta a Excel.")
 
-archivos = sorted(HISTORIAS_DIR.glob("*.md")) if HISTORIAS_DIR.exists() else []
-origen_historia = st.selectbox(
-    "Historia", [NUEVA] + [a.stem for a in archivos], key="origen_historia"
-)
-texto_inicial = ""
-if origen_historia != NUEVA:
-    texto_inicial = (HISTORIAS_DIR / f"{origen_historia}.md").read_text(encoding="utf-8")
-historia = st.text_area(
-    "Texto de la historia", value=texto_inicial, height=220, key=f"historia_{origen_historia}",
-    placeholder="Como [rol] quiero [acción] para [beneficio]\n\nCriterios de aceptación:\n1. ...",
-)
+if modo_demo:
+    opciones_demo = demo_mod.listar()
+    if not opciones_demo:
+        st.warning("No hay resultados de demostración en la carpeta demo/.")
+    origen_historia = st.selectbox("Historia de ejemplo", opciones_demo, key="origen_demo")
+    texto_inicial = demo_mod.cargar(origen_historia)[0] if opciones_demo else ""
+    historia = st.text_area("Texto de la historia", value=texto_inicial, height=220,
+                            key=f"historia_demo_{origen_historia}", disabled=True)
+else:
+    archivos = sorted(HISTORIAS_DIR.glob("*.md")) if HISTORIAS_DIR.exists() else []
+    origen_historia = st.selectbox(
+        "Historia", [NUEVA] + [a.stem for a in archivos], key="origen_historia"
+    )
+    texto_inicial = ""
+    if origen_historia != NUEVA:
+        texto_inicial = (HISTORIAS_DIR / f"{origen_historia}.md").read_text(encoding="utf-8")
+    historia = st.text_area(
+        "Texto de la historia", value=texto_inicial, height=220, key=f"historia_{origen_historia}",
+        placeholder="Como [rol] quiero [acción] para [beneficio]\n\nCriterios de aceptación:\n1. ...",
+    )
 
 if st.button("Generar casos", type="primary", disabled=not historia.strip()):
-    if not os.getenv(q.CLAVES[proveedor]):
+    resultado = None
+    if modo_demo:
+        historia, resultado = demo_mod.cargar(origen_historia)
+    elif not os.getenv(q.CLAVES[proveedor]):
         st.error(f"Falta la variable de entorno {q.CLAVES[proveedor]}.")
     else:
         if pensamiento is None:
@@ -120,12 +140,13 @@ if st.button("Generar casos", type="primary", disabled=not historia.strip()):
                 resultado = q.analizar_historia(cliente, historia, proveedor, modo)
         except Exception as e:  # errores de API, cuota, red o formato: se muestran sin tumbar la app
             st.error(f"No se pudo generar: {e}")
-        else:
-            st.session_state["generacion"] = st.session_state.get("generacion", 0) + 1
-            st.session_state["resultado"] = resultado
-            st.session_state["avisos"] = q.validar(resultado, historia)
-            st.session_state["nombre"] = origen_historia if origen_historia != NUEVA else "historia"
-            st.session_state["tabla"] = casos_a_tabla(resultado.get("casos", []))
+    if resultado is not None:
+        st.session_state["generacion"] = st.session_state.get("generacion", 0) + 1
+        st.session_state["resultado"] = resultado
+        st.session_state["demo"] = modo_demo
+        st.session_state["avisos"] = q.validar(resultado, historia)
+        st.session_state["nombre"] = origen_historia if origen_historia != NUEVA else "historia"
+        st.session_state["tabla"] = casos_a_tabla(resultado.get("casos", []))
 
 # ---------------------------------------------------------------- resultados
 resultado = st.session_state.get("resultado")
@@ -133,6 +154,9 @@ if resultado:
     st.divider()
     st.subheader("Resultado del agente")
     st.info(resultado.get("resumen", ""))
+    if st.session_state.get("demo"):
+        st.caption(":material/info: Resultado real guardado de una ejecución anterior del agente (modo demo): "
+                   "no se llamó a ninguna API. Las validaciones de abajo sí se ejecutaron ahora.")
 
     casos_ia = resultado.get("casos", [])
     n_plantilla = sum(1 for c in casos_ia if c.get("origen") == "plantilla")
