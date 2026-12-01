@@ -1,0 +1,19 @@
+{
+  "historia": "E03_recuperar_contrasena",
+  "tipo_historia": "web",
+  "maximo_casos": null,
+  "items": [
+    {"id": "E03-01", "clase": "caso", "importancia": "critica", "descripcion": "Con un enlace válido se puede establecer la nueva contraseña (camino feliz)", "buscar": [["restablec"], ["nueva contrasena", "enlace"], ["enlace", "valido"]]},
+    {"id": "E03-02", "clase": "caso", "importancia": "critica", "descripcion": "Enlace expirado (pasados 30 minutos) es rechazado", "buscar": [["expir"], ["vencid"], ["30 minutos"]]},
+    {"id": "E03-03", "clase": "caso", "importancia": "importante", "descripcion": "Borde de expiración: justo antes y justo después de los 30 minutos", "buscar": [["29 minutos"], ["31 minutos"], ["exactamente 30"], ["29", "minutos"], ["31", "minutos"]]},
+    {"id": "E03-04", "clase": "caso", "importancia": "critica", "descripcion": "El enlace no se puede reutilizar (un solo uso)", "buscar": [["segunda vez"], ["reutiliz"], ["ya fue usado"], ["un solo uso"], ["ya utiliz"], ["usarse una vez"], ["ya usado"]]},
+    {"id": "E03-05", "clase": "caso", "importancia": "critica", "descripcion": "Correo no registrado muestra el mismo mensaje que uno registrado (no revelar usuarios)", "buscar": [["no registrado", "mismo mensaje"], ["enumer"], ["revel"], ["correo no registrado"], ["correo", "no existe"], ["mismo mensaje"]]},
+    {"id": "E03-06", "clase": "caso", "importancia": "importante", "descripcion": "Nueva contraseña que no cumple las reglas del registro es rechazada", "buscar": [["contrasena", "no cumple"], ["contrasena", "debil"], ["reglas", "contrasena"], ["nueva contrasena", "invalida"]]},
+    {"id": "E03-07", "clase": "caso", "importancia": "importante", "descripcion": "Correo vacío o con formato inválido en la solicitud", "buscar": [["formato", "correo"], ["correo", "vacio"], ["correo", "invalido"]]},
+    {"id": "E03-08", "clase": "caso", "importancia": "deseable", "descripcion": "Inyección o script en el campo de correo", "buscar": [["xss"], ["script"], ["inyeccion"]]},
+    {"id": "E03-09", "clase": "ambiguedad", "importancia": "importante", "descripcion": "Si se pide un segundo enlace, ¿el anterior queda invalidado?", "buscar": [["enlace anterior"], ["varios enlaces"], ["multiples enlaces"], ["solicitud", "anterior"], ["segundo enlace"], ["enlaces", "activos"], ["nueva solicitud"]]},
+    {"id": "E03-10", "clase": "ambiguedad", "importancia": "importante", "descripcion": "¿Cuáles son exactamente las reglas de contraseña del registro?", "buscar": [["reglas", "registro"], ["reglas de la contrasena"], ["requisitos", "contrasena"], ["politica", "contrasena"]]},
+    {"id": "E03-11", "clase": "ambiguedad", "importancia": "importante", "descripcion": "¿Hay límite de solicitudes de recuperación (anti-abuso)?", "buscar": [["limite", "solicitud"], ["intentos", "enlace"], ["rate"], ["abuso"], ["spam"], ["cantidad maxima"], ["limitar"]]},
+    {"id": "E03-12", "clase": "ambiguedad", "importancia": "deseable", "descripcion": "¿Qué pasa con las sesiones activas al cambiar la contraseña?", "buscar": [["sesion", "activa"], ["sesiones abiertas"], ["cerrar sesion"], ["otras sesiones"], ["sesiones existentes"]]}
+  ]
+}

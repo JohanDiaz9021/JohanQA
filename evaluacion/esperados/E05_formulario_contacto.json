@@ -1,0 +1,257 @@
+{
+  "historia": "E05_formulario_contacto",
+  "tipo_historia": "web",
+  "maximo_casos": null,
+  "items": [
+    {
+      "id": "E05-01",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Envío exitoso muestra \"Gracias, te responderemos pronto\"",
+      "buscar": [
+        [
+          "gracias"
+        ],
+        [
+          "envio exitoso"
+        ],
+        [
+          "mensaje enviado"
+        ]
+      ]
+    },
+    {
+      "id": "E05-02",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Campos obligatorios vacíos son rechazados",
+      "buscar": [
+        [
+          "vacio"
+        ],
+        [
+          "obligatori"
+        ]
+      ]
+    },
+    {
+      "id": "E05-03",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Límite del mensaje: 500 caracteres aceptado y 501 rechazado",
+      "buscar": [
+        [
+          "500"
+        ],
+        [
+          "501"
+        ]
+      ]
+    },
+    {
+      "id": "E05-04",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "El cuarto mensaje del mismo correo en una hora es rechazado",
+      "buscar": [
+        [
+          "cuarto mensaje"
+        ],
+        [
+          "4to mensaje"
+        ],
+        [
+          "4 mensajes"
+        ],
+        [
+          "cuarto envio"
+        ],
+        [
+          "mas de 3 mensajes"
+        ],
+        [
+          "excede",
+          "3 mensajes"
+        ],
+        [
+          "limite",
+          "3 mensajes"
+        ],
+        [
+          "cuarto",
+          "hora"
+        ]
+      ]
+    },
+    {
+      "id": "E05-05",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Borde: el tercer mensaje en una hora sí se permite",
+      "buscar": [
+        [
+          "tercer mensaje"
+        ],
+        [
+          "3er"
+        ],
+        [
+          "tres mensajes"
+        ],
+        [
+          "tercero"
+        ],
+        [
+          "3 mensajes"
+        ]
+      ]
+    },
+    {
+      "id": "E05-06",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Pasada la hora, el correo vuelve a poder enviar mensajes",
+      "buscar": [
+        [
+          "una hora"
+        ],
+        [
+          "transcurr"
+        ],
+        [
+          "despues de 1 hora"
+        ],
+        [
+          "reinicia"
+        ],
+        [
+          "ventana"
+        ],
+        [
+          "pasada la hora"
+        ]
+      ]
+    },
+    {
+      "id": "E05-07",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Correo con formato inválido",
+      "buscar": [
+        [
+          "formato",
+          "correo"
+        ],
+        [
+          "correo",
+          "invalido"
+        ]
+      ]
+    },
+    {
+      "id": "E05-08",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Doble clic en Enviar no duplica el mensaje",
+      "buscar": [
+        [
+          "doble",
+          "clic"
+        ],
+        [
+          "doble",
+          "click"
+        ]
+      ]
+    },
+    {
+      "id": "E05-09",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "HTML o script en el mensaje",
+      "buscar": [
+        [
+          "xss"
+        ],
+        [
+          "script"
+        ]
+      ]
+    },
+    {
+      "id": "E05-10",
+      "clase": "ambiguedad",
+      "importancia": "importante",
+      "descripcion": "¿La hora es una ventana móvil o por hora de reloj?",
+      "buscar": [
+        [
+          "ventana"
+        ],
+        [
+          "movil"
+        ],
+        [
+          "hora de reloj"
+        ],
+        [
+          "por hora"
+        ],
+        [
+          "desde el primer mensaje"
+        ]
+      ]
+    },
+    {
+      "id": "E05-11",
+      "clase": "ambiguedad",
+      "importancia": "deseable",
+      "descripcion": "¿El límite se cuenta por correo exacto o también por IP/alias/mayúsculas?",
+      "buscar": [
+        [
+          "mayuscula"
+        ],
+        [
+          "=ip"
+        ],
+        [
+          "direccion ip"
+        ],
+        [
+          "alias"
+        ],
+        [
+          "distint",
+          "correo"
+        ],
+        [
+          "mismo correo",
+          "diferente"
+        ]
+      ]
+    },
+    {
+      "id": "E05-12",
+      "clase": "ambiguedad",
+      "importancia": "deseable",
+      "descripcion": "¿Qué pasa si falla el envío o a quién llega el mensaje?",
+      "buscar": [
+        [
+          "falla",
+          "envio"
+        ],
+        [
+          "destinatario"
+        ],
+        [
+          "se guarda"
+        ],
+        [
+          "fallo"
+        ],
+        [
+          "a quien"
+        ]
+      ]
+    }
+  ]
+}

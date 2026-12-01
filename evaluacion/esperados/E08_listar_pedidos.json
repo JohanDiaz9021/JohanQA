@@ -1,0 +1,372 @@
+{
+  "historia": "E08_listar_pedidos",
+  "tipo_historia": "api",
+  "maximo_casos": null,
+  "items": [
+    {
+      "id": "E08-01",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Autorización: un usuario no ve los pedidos de otro",
+      "buscar": [
+        [
+          "otro usuario"
+        ],
+        [
+          "pedidos de otro"
+        ],
+        [
+          "ajeno"
+        ],
+        [
+          "propios pedidos"
+        ],
+        [
+          "pedidos de un tercero"
+        ]
+      ]
+    },
+    {
+      "id": "E08-02",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Sin autenticación la petición es rechazada (401)",
+      "buscar": [
+        [
+          "401"
+        ],
+        [
+          "sin autenticacion"
+        ],
+        [
+          "no autenticado"
+        ],
+        [
+          "sin token"
+        ]
+      ]
+    },
+    {
+      "id": "E08-03",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Sin parámetros, size vale 10 por defecto",
+      "buscar": [
+        [
+          "size",
+          "por defecto"
+        ],
+        [
+          "size",
+          "10"
+        ],
+        [
+          "tamano",
+          "10"
+        ],
+        [
+          "page size",
+          "default"
+        ],
+        [
+          "size",
+          "omit"
+        ],
+        [
+          "sin",
+          "size"
+        ]
+      ]
+    },
+    {
+      "id": "E08-04",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Borde de size: 50 aceptado y 51 rechazado o ajustado",
+      "buscar": [
+        [
+          "size",
+          "maximo"
+        ],
+        [
+          "size",
+          "50"
+        ],
+        [
+          "size",
+          "51"
+        ],
+        [
+          "tamano de pagina",
+          "50"
+        ],
+        [
+          "tamano de pagina",
+          "51"
+        ]
+      ]
+    },
+    {
+      "id": "E08-05",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "size inválido: 0, negativo o no numérico",
+      "buscar": [
+        [
+          "size",
+          "negativ"
+        ],
+        [
+          "size",
+          "0"
+        ],
+        [
+          "size",
+          "no numeric"
+        ],
+        [
+          "size=0"
+        ],
+        [
+          "size",
+          "invalid"
+        ],
+        [
+          "size",
+          "abc"
+        ],
+        [
+          "size",
+          "cero"
+        ]
+      ]
+    },
+    {
+      "id": "E08-06",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Página fuera de rango (más allá de la última)",
+      "buscar": [
+        [
+          "pagina",
+          "fuera de rango"
+        ],
+        [
+          "fuera de rango"
+        ],
+        [
+          "ultima pagina"
+        ],
+        [
+          "mas alla de la ultima"
+        ],
+        [
+          "pagina",
+          "excede"
+        ],
+        [
+          "pagina",
+          "mayor al total"
+        ],
+        [
+          "pagina",
+          "99"
+        ]
+      ]
+    },
+    {
+      "id": "E08-07",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Filtro por un estado válido",
+      "buscar": [
+        [
+          "estado",
+          "pendiente"
+        ],
+        [
+          "estado",
+          "enviado"
+        ],
+        [
+          "estado",
+          "entregado"
+        ],
+        [
+          "filtro",
+          "por estado"
+        ],
+        [
+          "filtra",
+          "por estado"
+        ],
+        [
+          "filtrar por estado"
+        ]
+      ]
+    },
+    {
+      "id": "E08-08",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Filtro con un estado inválido",
+      "buscar": [
+        [
+          "estado",
+          "invalido"
+        ],
+        [
+          "estado",
+          "no permitido"
+        ],
+        [
+          "estado",
+          "inexistente"
+        ],
+        [
+          "estado",
+          "desconocido"
+        ],
+        [
+          "estado",
+          "no valido"
+        ]
+      ]
+    },
+    {
+      "id": "E08-09",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Rango de fechas invertido (desde posterior a hasta)",
+      "buscar": [
+        [
+          "desde",
+          "posterior"
+        ],
+        [
+          "desde",
+          "mayor"
+        ],
+        [
+          "desde",
+          "hasta",
+          "invert"
+        ],
+        [
+          "rango",
+          "invalid"
+        ],
+        [
+          "desde",
+          "despues de hasta"
+        ]
+      ]
+    },
+    {
+      "id": "E08-10",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Orden del más reciente al más antiguo",
+      "buscar": [
+        [
+          "mas reciente"
+        ],
+        [
+          "descendente"
+        ],
+        [
+          "orden",
+          "fecha"
+        ]
+      ]
+    },
+    {
+      "id": "E08-11",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Usuario sin pedidos recibe lista vacía",
+      "buscar": [
+        [
+          "sin pedidos"
+        ],
+        [
+          "lista vacia",
+          "pedidos"
+        ],
+        [
+          "no tiene pedidos"
+        ],
+        [
+          "ningun pedido"
+        ],
+        [
+          "pedidos",
+          "vacia"
+        ]
+      ]
+    },
+    {
+      "id": "E08-12",
+      "clase": "ambiguedad",
+      "importancia": "importante",
+      "descripcion": "¿\"hasta\" es inclusivo y qué formato de fecha se usa?",
+      "buscar": [
+        [
+          "inclusiv"
+        ],
+        [
+          "formato",
+          "fecha"
+        ],
+        [
+          "hasta",
+          "incluye"
+        ],
+        [
+          "hasta",
+          "exclusiv"
+        ]
+      ]
+    },
+    {
+      "id": "E08-13",
+      "clase": "ambiguedad",
+      "importancia": "deseable",
+      "descripcion": "¿Cómo se ordena si dos pedidos tienen la misma fecha (paginación estable)?",
+      "buscar": [
+        [
+          "empate"
+        ],
+        [
+          "misma fecha"
+        ],
+        [
+          "estable"
+        ],
+        [
+          "mismo instante"
+        ]
+      ]
+    },
+    {
+      "id": "E08-14",
+      "clase": "ambiguedad",
+      "importancia": "deseable",
+      "descripcion": "¿Qué metadatos de paginación devuelve (total) y cómo se combinan los filtros?",
+      "buscar": [
+        [
+          "total"
+        ],
+        [
+          "metadatos"
+        ],
+        [
+          "combin"
+        ],
+        [
+          "cantidad total"
+        ]
+      ]
+    }
+  ]
+}

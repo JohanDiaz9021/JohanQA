@@ -1,0 +1,269 @@
+{
+  "historia": "E02_carrito_cupon",
+  "tipo_historia": "web",
+  "maximo_casos": null,
+  "items": [
+    {
+      "id": "E02-01",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Cupón válido descuenta el porcentaje del subtotal (camino feliz)",
+      "buscar": [
+        [
+          "cupon",
+          "valido"
+        ],
+        [
+          "descuento",
+          "porcentaje"
+        ],
+        [
+          "aplica",
+          "cupon",
+          "subtotal"
+        ]
+      ]
+    },
+    {
+      "id": "E02-02",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "El envío no entra en el descuento",
+      "buscar": [
+        [
+          "envio",
+          "descuento"
+        ],
+        [
+          "envio",
+          "subtotal"
+        ],
+        [
+          "costo de envio"
+        ],
+        [
+          "excluye",
+          "envio"
+        ]
+      ]
+    },
+    {
+      "id": "E02-03",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Cupón vencido muestra el mensaje indicado",
+      "buscar": [
+        [
+          "vencid"
+        ]
+      ]
+    },
+    {
+      "id": "E02-04",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Cupón inexistente muestra \"Cupón no válido\"",
+      "buscar": [
+        [
+          "inexistente"
+        ],
+        [
+          "no valido"
+        ],
+        [
+          "no existe"
+        ]
+      ]
+    },
+    {
+      "id": "E02-05",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Un segundo cupón en la misma compra es rechazado",
+      "buscar": [
+        [
+          "segundo",
+          "cupon"
+        ],
+        [
+          "dos cupones"
+        ],
+        [
+          "otro cupon"
+        ],
+        [
+          "un cupon por"
+        ],
+        [
+          "cupon",
+          "ya aplicado"
+        ],
+        [
+          "multiples cupones"
+        ]
+      ]
+    },
+    {
+      "id": "E02-06",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Cupón ya usado por el cliente no se puede reutilizar",
+      "buscar": [
+        [
+          "ya",
+          "utiliz"
+        ],
+        [
+          "ya",
+          "usado"
+        ],
+        [
+          "una sola vez"
+        ],
+        [
+          "reutiliz"
+        ],
+        [
+          "segunda vez"
+        ],
+        [
+          "ya fue usado"
+        ]
+      ]
+    },
+    {
+      "id": "E02-07",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Código de cupón vacío",
+      "buscar": [
+        [
+          "cupon",
+          "vacio"
+        ],
+        [
+          "codigo",
+          "vacio"
+        ],
+        [
+          "sin codigo"
+        ]
+      ]
+    },
+    {
+      "id": "E02-08",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Doble clic en \"Aplicar\" no aplica el cupón dos veces",
+      "buscar": [
+        [
+          "doble",
+          "clic"
+        ],
+        [
+          "doble",
+          "click"
+        ]
+      ]
+    },
+    {
+      "id": "E02-09",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Concurrencia: mismo cupón usado desde dos sesiones a la vez",
+      "buscar": [
+        [
+          "dos sesiones"
+        ],
+        [
+          "simultane"
+        ],
+        [
+          "concurren"
+        ],
+        [
+          "paralel"
+        ],
+        [
+          "al mismo tiempo"
+        ]
+      ]
+    },
+    {
+      "id": "E02-10",
+      "clase": "ambiguedad",
+      "importancia": "importante",
+      "descripcion": "¿El código distingue mayúsculas/minúsculas?",
+      "buscar": [
+        [
+          "mayuscula"
+        ],
+        [
+          "minuscula"
+        ],
+        [
+          "distingue"
+        ],
+        [
+          "sensible"
+        ]
+      ]
+    },
+    {
+      "id": "E02-11",
+      "clase": "ambiguedad",
+      "importancia": "importante",
+      "descripcion": "¿A qué hora y zona horaria vence el cupón el último día?",
+      "buscar": [
+        [
+          "vence",
+          "hora"
+        ],
+        [
+          "zona horaria"
+        ],
+        [
+          "ultimo dia"
+        ],
+        [
+          "fecha de vencimiento",
+          "inclus"
+        ],
+        [
+          "vencimiento",
+          "medianoche"
+        ]
+      ]
+    },
+    {
+      "id": "E02-12",
+      "clase": "ambiguedad",
+      "importancia": "importante",
+      "descripcion": "¿Qué pasa si se quitan productos después de aplicar el cupón (monto mínimo, subtotal cambia)?",
+      "buscar": [
+        [
+          "monto minimo"
+        ],
+        [
+          "subtotal",
+          "cambia"
+        ],
+        [
+          "quita",
+          "producto"
+        ],
+        [
+          "elimina",
+          "producto"
+        ],
+        [
+          "modifica",
+          "carrito"
+        ],
+        [
+          "compra minima"
+        ]
+      ]
+    }
+  ]
+}

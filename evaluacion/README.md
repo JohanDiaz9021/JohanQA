@@ -1,0 +1,60 @@
+# Evaluación del agente (Fase 3)
+
+Mide qué tan bien detecta el agente lo que un buen QA detectaría, para que cada cambio al
+prompt, al modelo o a las plantillas se compare con números en vez de impresiones.
+
+## Cómo funciona
+
+1. `historias/`: 15 historias de usuario (6 web, 6 API, 3 deliberadamente ambiguas). Son distintas de
+   las 5 de ejemplo de `historias/`.
+2. `esperados/`: por cada historia, la lista de lo que se debería detectar. Cada ítem tiene:
+   - `clase`: `caso` (una prueba que debe aparecer) o `ambiguedad` (una pregunta que debe hacerse).
+   - `importancia`: `critica` (peso 3), `importante` (2) o `deseable` (1).
+   - `buscar`: alternativas de palabras clave; basta que una se cumpla, y todos los fragmentos de una
+     alternativa deben aparecer en el mismo caso. Se ignoran tildes y mayúsculas.
+3. `evaluar.py` corre el agente, busca cada ítem en lo que generó y calcula el **puntaje ponderado**:
+   porcentaje del peso de los ítems esperados que se detectaron.
+
+El evaluador es código normal, sin IA (regla del proyecto: no usar IA donde basta una regla simple).
+Cada historia se corre varias veces (3 por defecto) porque el modelo varía entre corridas.
+
+## Comandos
+
+```bash
+python evaluar.py --dry-run                               # valida el conjunto, no gasta tokens
+python evaluar.py --etiqueta base                         # medición completa: 15 historias x 3 corridas
+python evaluar.py --etiqueta rapida -n 1 --solo E01,E07   # prueba rápida
+python evaluar.py --puntuar evaluacion/resultados/<carpeta>   # re-puntuar sin llamar a la API
+python evaluar.py --comparar <carpeta_A> <carpeta_B>      # "antes vs ahora"
+```
+
+La configuración que se mide sale del entorno: `--proveedor`, `--modo` y la variable `GEMINI_THINKING`.
+Cada medición guarda el commit, el hash del prompt y el de las plantillas, así que se sabe con qué
+versión se obtuvo cada número.
+
+- `resultados/`: salidas crudas de cada corrida (no se versionan).
+- `reportes/`: reportes resumidos en Markdown (sí se versionan).
+
+## Qué mide y qué no
+
+- **Mide cobertura:** si el agente propone el caso o la pregunta que se espera.
+- **No mide calidad de redacción**, ni si los pasos son ejecutables, ni que el resultado esperado sea
+  correcto. Para eso sigue haciendo falta la revisión de una persona.
+- **Penalizaciones aparte:** el reporte muestra los avisos de datos inventados y marca si una historia
+  ambigua produce más casos del máximo razonable (`maximo_casos`).
+
+## Honestidad del método
+
+- Las listas de esperados se redactaron a partir de cada historia y de criterio de QA estándar, **sin
+  mirar salidas del agente**. Excepción: la historia E01 ya se había probado en la interfaz antes de
+  escribir su lista, aunque los ítems se redactaron antes de ver la salida.
+- **Calibración:** las palabras clave son una aproximación y pueden fallar con sinónimos. Para
+  controlarlo se hicieron dos comprobaciones sin llamar a la API: (1) un resultado construido a partir
+  de las propias palabras clave debe dar 100 % y uno vacío 0 %; (2) resultados reales de *otras*
+  historias puntuados contra estos esperados dan en promedio ~16 %. Ese es el piso: parte de los
+  casos genéricos (campo vacío, XSS, 401, doble clic) cuenta en casi cualquier historia.
+- Tras la primera medición real hay que revisar los ítems "nunca detectados" para distinguir un hueco
+  del agente de una palabra clave demasiado estricta. Solo se ajustan las **palabras clave**, nunca lo
+  que se espera detectar.
+- 3 repeticiones por historia dan una medición creíble pero no definitiva: mira el rango (mín–máx)
+  de cada historia y la cantidad de ítems inestables, no solo el promedio.

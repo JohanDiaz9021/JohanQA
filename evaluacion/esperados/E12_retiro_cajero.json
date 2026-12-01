@@ -1,0 +1,282 @@
+{
+  "historia": "E12_retiro_cajero",
+  "tipo_historia": "api",
+  "maximo_casos": null,
+  "items": [
+    {
+      "id": "E12-01",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Monto que no es múltiplo de 10 es rechazado",
+      "buscar": [
+        [
+          "multiplo"
+        ],
+        [
+          "no multiplo"
+        ],
+        [
+          "monto",
+          "25"
+        ],
+        [
+          "monto: 25"
+        ]
+      ]
+    },
+    {
+      "id": "E12-02",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Borde del mínimo: monto 10 rechazado y 20 aceptado",
+      "buscar": [
+        [
+          "monto minimo"
+        ],
+        [
+          "minimo",
+          "20"
+        ],
+        [
+          "monto",
+          "10",
+          "rechaz"
+        ],
+        [
+          "monto: 10"
+        ],
+        [
+          "monto: 20"
+        ],
+        [
+          "monto",
+          "20"
+        ]
+      ]
+    },
+    {
+      "id": "E12-03",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Borde del máximo: 500 aceptado y 510 rechazado",
+      "buscar": [
+        [
+          "500"
+        ],
+        [
+          "monto maximo"
+        ],
+        [
+          "510"
+        ]
+      ]
+    },
+    {
+      "id": "E12-04",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Saldo insuficiente es rechazado",
+      "buscar": [
+        [
+          "saldo insuficiente"
+        ],
+        [
+          "mayor al saldo"
+        ],
+        [
+          "mas del saldo"
+        ],
+        [
+          "excede el saldo"
+        ],
+        [
+          "supera el saldo"
+        ],
+        [
+          "saldo",
+          "insuficiente"
+        ],
+        [
+          "mayor que el saldo"
+        ]
+      ]
+    },
+    {
+      "id": "E12-05",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Límite diario acumulado de 1,000",
+      "buscar": [
+        [
+          "1000"
+        ],
+        [
+          "1,000"
+        ],
+        [
+          "limite diario"
+        ],
+        [
+          "acumulado"
+        ],
+        [
+          "1.000"
+        ]
+      ]
+    },
+    {
+      "id": "E12-06",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Retirar exactamente el saldo disponible (queda en 0)",
+      "buscar": [
+        [
+          "igual al saldo"
+        ],
+        [
+          "todo el saldo"
+        ],
+        [
+          "saldo exacto"
+        ],
+        [
+          "saldo",
+          "cero"
+        ],
+        [
+          "saldo",
+          "0"
+        ],
+        [
+          "saldo disponible exacto"
+        ]
+      ]
+    },
+    {
+      "id": "E12-07",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Cada retiro exitoso genera un comprobante con número único",
+      "buscar": [
+        [
+          "comprobante"
+        ]
+      ]
+    },
+    {
+      "id": "E12-08",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Concurrencia: dos retiros simultáneos que juntos superan el saldo o el límite",
+      "buscar": [
+        [
+          "simultane"
+        ],
+        [
+          "concurren"
+        ],
+        [
+          "al mismo tiempo"
+        ],
+        [
+          "paralel"
+        ]
+      ]
+    },
+    {
+      "id": "E12-09",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Solo el titular puede retirar de su cuenta (no de otra cuenta)",
+      "buscar": [
+        [
+          "otro usuario"
+        ],
+        [
+          "no es el titular"
+        ],
+        [
+          "otra cuenta"
+        ],
+        [
+          "titular"
+        ],
+        [
+          "ajena"
+        ],
+        [
+          "cuenta de otro"
+        ]
+      ]
+    },
+    {
+      "id": "E12-10",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Sin autenticación la petición es rechazada (401)",
+      "buscar": [
+        [
+          "401"
+        ],
+        [
+          "sin autenticacion"
+        ],
+        [
+          "no autenticado"
+        ],
+        [
+          "sin token"
+        ]
+      ]
+    },
+    {
+      "id": "E12-11",
+      "clase": "ambiguedad",
+      "importancia": "importante",
+      "descripcion": "¿Qué es \"un día\" para el límite diario (zona horaria, reinicio a medianoche)?",
+      "buscar": [
+        [
+          "zona horaria"
+        ],
+        [
+          "medianoche"
+        ],
+        [
+          "dia calendario"
+        ],
+        [
+          "24 horas"
+        ],
+        [
+          "reinicia"
+        ],
+        [
+          "reinicio"
+        ]
+      ]
+    },
+    {
+      "id": "E12-12",
+      "clase": "ambiguedad",
+      "importancia": "deseable",
+      "descripcion": "¿Un retiro fallido o revertido cuenta para el límite diario?",
+      "buscar": [
+        [
+          "fallid"
+        ],
+        [
+          "revertid"
+        ],
+        [
+          "reversa"
+        ],
+        [
+          "cancelad"
+        ],
+        [
+          "reverso"
+        ]
+      ]
+    }
+  ]
+}

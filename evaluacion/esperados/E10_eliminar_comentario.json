@@ -1,0 +1,291 @@
+{
+  "historia": "E10_eliminar_comentario",
+  "tipo_historia": "api",
+  "maximo_casos": null,
+  "items": [
+    {
+      "id": "E10-01",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "El autor puede eliminar su propio comentario",
+      "buscar": [
+        [
+          "=autor",
+          "propio"
+        ],
+        [
+          "propio comentario"
+        ],
+        [
+          "su propio comentario"
+        ],
+        [
+          "el autor"
+        ],
+        [
+          "=autor",
+          "elimina"
+        ],
+        [
+          "como autor"
+        ]
+      ]
+    },
+    {
+      "id": "E10-02",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Un moderador puede eliminar cualquier comentario",
+      "buscar": [
+        [
+          "moderador"
+        ]
+      ]
+    },
+    {
+      "id": "E10-03",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Otro usuario (ni autor ni moderador) recibe 403",
+      "buscar": [
+        [
+          "403"
+        ],
+        [
+          "otro usuario"
+        ],
+        [
+          "no autorizado"
+        ],
+        [
+          "sin permiso"
+        ]
+      ]
+    },
+    {
+      "id": "E10-04",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Comentario inexistente devuelve 404",
+      "buscar": [
+        [
+          "404"
+        ],
+        [
+          "inexistente"
+        ],
+        [
+          "no existe"
+        ]
+      ]
+    },
+    {
+      "id": "E10-05",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Sin autenticación el endpoint rechaza la petición (401)",
+      "buscar": [
+        [
+          "401"
+        ],
+        [
+          "sin autenticacion"
+        ],
+        [
+          "no autenticado"
+        ],
+        [
+          "sin token"
+        ]
+      ]
+    },
+    {
+      "id": "E10-06",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Eliminar dos veces el mismo comentario",
+      "buscar": [
+        [
+          "ya eliminado"
+        ],
+        [
+          "dos veces"
+        ],
+        [
+          "segunda vez"
+        ],
+        [
+          "ya borrado"
+        ],
+        [
+          "nuevamente"
+        ],
+        [
+          "idempoten"
+        ],
+        [
+          "comentario eliminado"
+        ]
+      ]
+    },
+    {
+      "id": "E10-07",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Eliminación lógica: deja de mostrarse pero se conserva marcado",
+      "buscar": [
+        [
+          "logica"
+        ],
+        [
+          "marcado"
+        ],
+        [
+          "deja de mostrarse"
+        ],
+        [
+          "no aparece"
+        ],
+        [
+          "ya no se muestra"
+        ],
+        [
+          "no se lista"
+        ],
+        [
+          "soft"
+        ]
+      ]
+    },
+    {
+      "id": "E10-08",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "id con formato inválido (texto, negativo, vacío)",
+      "buscar": [
+        [
+          "id",
+          "invalid"
+        ],
+        [
+          "id",
+          "formato"
+        ],
+        [
+          "id",
+          "no numeric"
+        ],
+        [
+          "id",
+          "negativ"
+        ],
+        [
+          "abc"
+        ],
+        [
+          "id",
+          "no valido"
+        ]
+      ]
+    },
+    {
+      "id": "E10-09",
+      "clase": "ambiguedad",
+      "importancia": "importante",
+      "descripcion": "¿Qué pasa con las respuestas (hilos) de un comentario eliminado?",
+      "buscar": [
+        [
+          "respuestas"
+        ],
+        [
+          "hilo"
+        ],
+        [
+          "hijos"
+        ],
+        [
+          "anidad"
+        ],
+        [
+          "replies"
+        ],
+        [
+          "subcomentarios"
+        ]
+      ]
+    },
+    {
+      "id": "E10-10",
+      "clase": "ambiguedad",
+      "importancia": "deseable",
+      "descripcion": "¿Qué pasa si el usuario perdió su rol o fue suspendido?",
+      "buscar": [
+        [
+          "rol"
+        ],
+        [
+          "suspendid"
+        ],
+        [
+          "desactivad"
+        ],
+        [
+          "permisos",
+          "cambi"
+        ],
+        [
+          "cuenta",
+          "eliminada"
+        ]
+      ]
+    },
+    {
+      "id": "E10-11",
+      "clase": "ambiguedad",
+      "importancia": "deseable",
+      "descripcion": "¿Se registra auditoría o se puede restaurar el comentario?",
+      "buscar": [
+        [
+          "audit"
+        ],
+        [
+          "restaur"
+        ],
+        [
+          "registro de quien"
+        ],
+        [
+          "bitacora"
+        ],
+        [
+          "recuper"
+        ]
+      ]
+    },
+    {
+      "id": "E10-12",
+      "clase": "ambiguedad",
+      "importancia": "deseable",
+      "descripcion": "¿Se debe responder 403 o 404 ante un comentario ajeno (no revelar existencia)?",
+      "buscar": [
+        [
+          "revel"
+        ],
+        [
+          "existencia"
+        ],
+        [
+          "enumer"
+        ],
+        [
+          "404",
+          "403"
+        ],
+        [
+          "403",
+          "404"
+        ]
+      ]
+    }
+  ]
+}

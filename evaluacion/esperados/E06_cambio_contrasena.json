@@ -1,0 +1,19 @@
+{
+  "historia": "E06_cambio_contrasena",
+  "tipo_historia": "web",
+  "maximo_casos": null,
+  "items": [
+    {"id": "E06-01", "clase": "caso", "importancia": "critica", "descripcion": "Cambio exitoso de contraseña (camino feliz)", "buscar": [["cambio exitoso"], ["cambia", "exitos"], ["contrasena", "actualizada"], ["cambio de contrasena", "exitoso"]]},
+    {"id": "E06-02", "clase": "caso", "importancia": "critica", "descripcion": "Contraseña actual incorrecta muestra el mensaje indicado", "buscar": [["actual", "incorrecta"], ["actual", "no es correcta"], ["actual", "invalida"]]},
+    {"id": "E06-03", "clase": "caso", "importancia": "critica", "descripcion": "La nueva contraseña y su confirmación no coinciden", "buscar": [["confirmacion", "distint"], ["no coincid"], ["no son iguales"], ["confirmacion", "diferente"], ["confirmacion", "no"]]},
+    {"id": "E06-04", "clase": "caso", "importancia": "importante", "descripcion": "La nueva contraseña no puede ser igual a la actual", "buscar": [["igual a la actual"], ["misma contrasena"], ["igual", "actual"], ["nueva", "actual", "igual"]]},
+    {"id": "E06-05", "clase": "caso", "importancia": "critica", "descripcion": "Tras el cambio se cierran las sesiones de los demás dispositivos", "buscar": [["otros dispositivos"], ["otra sesion"], ["sesiones", "cerr"], ["segundo dispositivo"], ["dos dispositivos"], ["demas dispositivos"], ["otros navegadores"]]},
+    {"id": "E06-06", "clase": "caso", "importancia": "importante", "descripcion": "Campos vacíos son rechazados", "buscar": [["vacio"], ["obligatori"]]},
+    {"id": "E06-07", "clase": "caso", "importancia": "importante", "descripcion": "Las contraseñas no se exponen en texto plano", "buscar": [["enmascar"], ["texto plano"], ["no se expone"], ["ocult"]]},
+    {"id": "E06-08", "clase": "caso", "importancia": "deseable", "descripcion": "Intento de cambio con la sesión expirada o sin iniciar sesión", "buscar": [["sin sesion"], ["sesion expirada"], ["sesion", "expir"], ["no autenticado"], ["sin autenticar"]]},
+    {"id": "E06-09", "clase": "ambiguedad", "importancia": "importante", "descripcion": "¿Qué reglas de complejidad tiene la nueva contraseña?", "buscar": [["reglas"], ["complejidad"], ["longitud minima"], ["requisitos"], ["politica"]]},
+    {"id": "E06-10", "clase": "ambiguedad", "importancia": "importante", "descripcion": "¿Qué pasa con la sesión actual y los tokens de \"recordarme\"?", "buscar": [["sesion actual"], ["recordarme"], ["token"], ["mantiene la sesion"], ["sesion", "dispositivo actual"]]},
+    {"id": "E06-11", "clase": "ambiguedad", "importancia": "importante", "descripcion": "¿Hay bloqueo tras varios intentos con la contraseña actual incorrecta?", "buscar": [["bloque"], ["intentos", "fallid"], ["limite de intentos"], ["varios intentos"]]},
+    {"id": "E06-12", "clase": "ambiguedad", "importancia": "deseable", "descripcion": "¿Se notifica el cambio por correo al usuario?", "buscar": [["notific"], ["correo", "cambio"], ["aviso", "correo"]]}
+  ]
+}

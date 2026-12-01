@@ -1,0 +1,21 @@
+{
+  "historia": "E01_registro_usuario",
+  "tipo_historia": "web",
+  "maximo_casos": null,
+  "items": [
+    {"id": "E01-01", "clase": "caso", "importancia": "critica", "descripcion": "Registro exitoso con datos válidos (camino feliz)", "buscar": [["registro", "exitoso"], ["registro", "valido"], ["crea", "cuenta", "datos validos"]]},
+    {"id": "E01-02", "clase": "caso", "importancia": "critica", "descripcion": "Correo ya registrado es rechazado con el mensaje indicado", "buscar": [["correo", "registrad"], ["correo", "ya tiene"], ["correo", "existente"], ["correo", "duplicad"]]},
+    {"id": "E01-03", "clase": "caso", "importancia": "critica", "descripcion": "Límite de contraseña: 7 caracteres rechazada (y 8 aceptada)", "buscar": [["7", "caracter"], ["menos de 8"], ["minimo", "8", "rechaz"]]},
+    {"id": "E01-04", "clase": "caso", "importancia": "importante", "descripcion": "Contraseña sin mayúscula es rechazada", "buscar": [["sin", "mayuscula"], ["no contiene", "mayuscula"], ["falta", "mayuscula"]]},
+    {"id": "E01-05", "clase": "caso", "importancia": "importante", "descripcion": "Contraseña sin número es rechazada", "buscar": [["sin", "numero"], ["no contiene", "numero"], ["falta", "numero"], ["sin digito"]]},
+    {"id": "E01-06", "clase": "caso", "importancia": "critica", "descripcion": "Menor de 18 años es rechazado", "buscar": [["menor", "18"], ["17 anos"], ["17", "edad"]]},
+    {"id": "E01-07", "clase": "caso", "importancia": "critica", "descripcion": "Borde de edad: persona que cumple exactamente 18 años hoy", "buscar": [["exactamente", "18"], ["cumple", "18"], ["18 anos", "hoy"], ["limite", "18"], ["edad limite"]]},
+    {"id": "E01-08", "clase": "caso", "importancia": "importante", "descripcion": "Campos obligatorios vacíos son rechazados", "buscar": [["vacio"], ["obligatori"]]},
+    {"id": "E01-09", "clase": "caso", "importancia": "importante", "descripcion": "Se envía el correo de confirmación al registrarse", "buscar": [["correo", "confirmacion"], ["email", "confirmacion"], ["confirmacion", "recibe"]]},
+    {"id": "E01-10", "clase": "caso", "importancia": "deseable", "descripcion": "Inyección o script en el campo nombre", "buscar": [["xss"], ["script"], ["inyeccion"]]},
+    {"id": "E01-11", "clase": "ambiguedad", "importancia": "importante", "descripcion": "¿18 años exactos cuentan como mayor de edad?", "buscar": [["18", "inclus"], ["18", "exact"], ["cumple", "18"], ["mayor de 18", "igual"], ["edad", "limite"], ["mayoria de edad"]]},
+    {"id": "E01-12", "clase": "ambiguedad", "importancia": "importante", "descripcion": "¿Qué pasa si falla el envío del correo de confirmación?", "buscar": [["correo", "falla"], ["envio", "fall"], ["no llega"], ["servicio de correo"], ["correo de confirmacion", "error"]]},
+    {"id": "E01-13", "clase": "ambiguedad", "importancia": "deseable", "descripcion": "¿El correo distingue mayúsculas/minúsculas o tiene un formato específico?", "buscar": [["correo", "mayuscula"], ["correo", "minuscula"], ["correo", "formato"], ["sensible"]]},
+    {"id": "E01-14", "clase": "ambiguedad", "importancia": "deseable", "descripcion": "¿Cuál es la longitud máxima de nombre y contraseña?", "buscar": [["longitud", "maxima"], ["maximo", "caracter"], ["largo maximo"]]}
+  ]
+}

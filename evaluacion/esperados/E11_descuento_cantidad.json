@@ -1,0 +1,321 @@
+{
+  "historia": "E11_descuento_cantidad",
+  "tipo_historia": "api",
+  "maximo_casos": null,
+  "items": [
+    {
+      "id": "E11-01",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Borde 9/10: 9 unidades sin descuento y 10 unidades con 5 %",
+      "buscar": [
+        [
+          "9 unidades"
+        ],
+        [
+          "10 unidades"
+        ],
+        [
+          "cantidad",
+          "9"
+        ],
+        [
+          "cantidad",
+          "10"
+        ],
+        [
+          "cantidad: 9"
+        ],
+        [
+          "cantidad: 10"
+        ]
+      ]
+    },
+    {
+      "id": "E11-02",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Borde 49/50: 49 unidades con 5 % y 50 unidades con 10 %",
+      "buscar": [
+        [
+          "49 unidades"
+        ],
+        [
+          "50 unidades"
+        ],
+        [
+          "cantidad",
+          "49"
+        ],
+        [
+          "cantidad",
+          "50"
+        ],
+        [
+          "cantidad: 49"
+        ],
+        [
+          "cantidad: 50"
+        ]
+      ]
+    },
+    {
+      "id": "E11-03",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Cantidad 0 es rechazada",
+      "buscar": [
+        [
+          "cantidad",
+          "cero"
+        ],
+        [
+          "cantidad",
+          "0"
+        ],
+        [
+          "cantidad: 0"
+        ],
+        [
+          "cantidad",
+          "igual a 0"
+        ]
+      ]
+    },
+    {
+      "id": "E11-04",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Cantidad negativa es rechazada",
+      "buscar": [
+        [
+          "cantidad",
+          "negativ"
+        ]
+      ]
+    },
+    {
+      "id": "E11-05",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Cantidad decimal o de texto (no entera) es rechazada",
+      "buscar": [
+        [
+          "cantidad",
+          "decimal"
+        ],
+        [
+          "cantidad",
+          "no entera"
+        ],
+        [
+          "cantidad",
+          "no entero"
+        ],
+        [
+          "cantidad",
+          "texto"
+        ],
+        [
+          "cantidad",
+          "abc"
+        ],
+        [
+          "cantidad",
+          "2.5"
+        ],
+        [
+          "cantidad",
+          "fraccion"
+        ]
+      ]
+    },
+    {
+      "id": "E11-06",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "El total se redondea a 2 decimales",
+      "buscar": [
+        [
+          "total",
+          "redond"
+        ],
+        [
+          "redondeo",
+          "total"
+        ],
+        [
+          "redondea",
+          "2 decimales"
+        ],
+        [
+          "total",
+          "2 decimales"
+        ],
+        [
+          "total",
+          "dos decimales"
+        ]
+      ]
+    },
+    {
+      "id": "E11-07",
+      "clase": "caso",
+      "importancia": "critica",
+      "descripcion": "Un producto inexistente devuelve 404 y no se calcula nada",
+      "buscar": [
+        [
+          "producto",
+          "inexistente"
+        ],
+        [
+          "producto",
+          "no existe"
+        ],
+        [
+          "producto",
+          "404"
+        ],
+        [
+          "404",
+          "no se calcula"
+        ],
+        [
+          "producto",
+          "no encontrado"
+        ]
+      ]
+    },
+    {
+      "id": "E11-08",
+      "clase": "caso",
+      "importancia": "importante",
+      "descripcion": "Lista de items vacía",
+      "buscar": [
+        [
+          "items",
+          "vacio"
+        ],
+        [
+          "items",
+          "vacia"
+        ],
+        [
+          "sin items"
+        ],
+        [
+          "lista de items",
+          "vacia"
+        ],
+        [
+          "cotizacion",
+          "vacia"
+        ]
+      ]
+    },
+    {
+      "id": "E11-09",
+      "clase": "caso",
+      "importancia": "deseable",
+      "descripcion": "Cantidad enorme (desbordamiento)",
+      "buscar": [
+        [
+          "cantidad",
+          "enorm"
+        ],
+        [
+          "cantidad",
+          "desbord"
+        ],
+        [
+          "cantidad",
+          "muy grande"
+        ],
+        [
+          "cantidad",
+          "extremadamente grande"
+        ],
+        [
+          "cantidad",
+          "999999"
+        ]
+      ]
+    },
+    {
+      "id": "E11-10",
+      "clase": "ambiguedad",
+      "importancia": "critica",
+      "descripcion": "¿El descuento aplica a todas las unidades o solo a las que exceden el tramo?",
+      "buscar": [
+        [
+          "todas las unidades"
+        ],
+        [
+          "solo a las"
+        ],
+        [
+          "excedent"
+        ],
+        [
+          "tramo"
+        ],
+        [
+          "escalonad"
+        ],
+        [
+          "sobre las unidades"
+        ],
+        [
+          "a todas"
+        ]
+      ]
+    },
+    {
+      "id": "E11-11",
+      "clase": "ambiguedad",
+      "importancia": "importante",
+      "descripcion": "Si el mismo producto aparece dos veces en la lista, ¿se suman las cantidades?",
+      "buscar": [
+        [
+          "mismo producto"
+        ],
+        [
+          "repetid"
+        ],
+        [
+          "duplicad"
+        ],
+        [
+          "suman"
+        ],
+        [
+          "aparece dos veces"
+        ]
+      ]
+    },
+    {
+      "id": "E11-12",
+      "clase": "ambiguedad",
+      "importancia": "deseable",
+      "descripcion": "¿Hay cantidad máxima o validación de stock?",
+      "buscar": [
+        [
+          "cantidad",
+          "maxima"
+        ],
+        [
+          "cantidad",
+          "stock"
+        ],
+        [
+          "stock",
+          "disponible"
+        ],
+        [
+          "limite",
+          "cantidad"
+        ]
+      ]
+    }
+  ]
+}

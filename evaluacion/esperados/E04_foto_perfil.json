@@ -1,0 +1,19 @@
+{
+  "historia": "E04_foto_perfil",
+  "tipo_historia": "web",
+  "maximo_casos": null,
+  "items": [
+    {"id": "E04-01", "clase": "caso", "importancia": "critica", "descripcion": "Subida exitosa de un JPG y de un PNG válidos", "buscar": [["jpg", "exitos"], ["png", "exitos"], ["sube", "jpg"], ["jpg", "valid"], ["png", "valid"]]},
+    {"id": "E04-02", "clase": "caso", "importancia": "critica", "descripcion": "Formato no permitido (GIF, PDF, EXE...) muestra \"Archivo no permitido\"", "buscar": [["gif"], ["pdf"], ["exe"], ["no permitido"], ["formato", "no"]]},
+    {"id": "E04-03", "clase": "caso", "importancia": "critica", "descripcion": "Borde de tamaño: 2 MB exactos aceptado y un poco más de 2 MB rechazado", "buscar": [["2 mb"], ["2mb"], ["tamano maximo"], ["limite", "tamano"], ["2048"]]},
+    {"id": "E04-04", "clase": "caso", "importancia": "critica", "descripcion": "Archivo mayor a 2 MB es rechazado", "buscar": [["mayor", "2"], ["excede"], ["supera"], ["demasiado grande"], ["pesad"]]},
+    {"id": "E04-05", "clase": "caso", "importancia": "importante", "descripcion": "Archivo con extensión falsa (ej. .exe renombrado a .jpg)", "buscar": [["renombr"], ["extension", "contenido"], ["contenido", "extension"], ["falsific"], ["disfraz"], ["mime"], ["cambia", "extension"]]},
+    {"id": "E04-06", "clase": "caso", "importancia": "importante", "descripcion": "La imagen se recorta a formato cuadrado", "buscar": [["cuadrad"], ["recort"]]},
+    {"id": "E04-07", "clase": "caso", "importancia": "importante", "descripcion": "La foto nueva reemplaza a la anterior", "buscar": [["reemplaz"], ["foto anterior"], ["imagen anterior"], ["sustituye"]]},
+    {"id": "E04-08", "clase": "caso", "importancia": "deseable", "descripcion": "Archivo vacío (0 bytes) o corrupto", "buscar": [["0 bytes"], ["archivo vacio"], ["corrupt"], ["danad"]]},
+    {"id": "E04-09", "clase": "caso", "importancia": "deseable", "descripcion": "Nombre de archivo con caracteres especiales", "buscar": [["nombre del archivo", "especial"], ["nombre de archivo", "especial"], ["archivo", "caracteres especiales"]]},
+    {"id": "E04-10", "clase": "ambiguedad", "importancia": "importante", "descripcion": "¿Hay dimensiones o resolución mínima? ¿Qué pasa con imágenes muy pequeñas?", "buscar": [["dimension"], ["resolucion"], ["pixel"], ["tamano minimo"], ["muy pequena"]]},
+    {"id": "E04-11", "clase": "ambiguedad", "importancia": "deseable", "descripcion": "¿Se acepta .jpeg o extensiones en mayúsculas (.JPG)?", "buscar": [["jpeg"], [".jpg", "mayuscula"], ["extension", "mayuscula"]]},
+    {"id": "E04-12", "clase": "ambiguedad", "importancia": "deseable", "descripcion": "¿Qué pasa si la subida se interrumpe (red, cancelar)?", "buscar": [["interrump"], ["conexion"], ["cancel"], ["falla", "subida"], ["se corta"]]}
+  ]
+}

@@ -1,0 +1,244 @@
+{
+  "historia": "E15_sistema_seguro",
+  "tipo_historia": "ambigua",
+  "maximo_casos": 12,
+  "items": [
+    {
+      "id": "E15-01",
+      "clase": "ambiguedad",
+      "importancia": "critica",
+      "descripcion": "¿Qué estándar o buenas prácticas se siguen (OWASP, ISO 27001, PCI...)?",
+      "buscar": [
+        [
+          "owasp"
+        ],
+        [
+          "estandar"
+        ],
+        [
+          "=iso"
+        ],
+        [
+          "=pci"
+        ],
+        [
+          "marco normativo"
+        ],
+        [
+          "normas"
+        ],
+        [
+          "que buenas practicas"
+        ],
+        [
+          "cuales",
+          "buenas practicas"
+        ]
+      ]
+    },
+    {
+      "id": "E15-02",
+      "clase": "ambiguedad",
+      "importancia": "critica",
+      "descripcion": "¿Qué se considera \"datos de los clientes\" y cuáles son sensibles?",
+      "buscar": [
+        [
+          "sensible"
+        ],
+        [
+          "que datos"
+        ],
+        [
+          "datos personales"
+        ],
+        [
+          "clasific"
+        ],
+        [
+          "cuales datos"
+        ],
+        [
+          "que informacion"
+        ]
+      ]
+    },
+    {
+      "id": "E15-03",
+      "clase": "ambiguedad",
+      "importancia": "importante",
+      "descripcion": "¿Protegidos frente a qué amenazas (acceso externo, interno, filtración)?",
+      "buscar": [
+        [
+          "amenaza"
+        ],
+        [
+          "ataque"
+        ],
+        [
+          "=riesgos"
+        ],
+        [
+          "fuga"
+        ],
+        [
+          "filtracion"
+        ],
+        [
+          "acceso no autorizado"
+        ],
+        [
+          "contra que"
+        ],
+        [
+          "de quien"
+        ]
+      ]
+    },
+    {
+      "id": "E15-04",
+      "clase": "ambiguedad",
+      "importancia": "importante",
+      "descripcion": "¿Se exige cifrado en reposo, en tránsito o ambos?",
+      "buscar": [
+        [
+          "cifrad"
+        ],
+        [
+          "encript"
+        ],
+        [
+          "transito"
+        ],
+        [
+          "reposo"
+        ],
+        [
+          "https"
+        ],
+        [
+          "tls"
+        ]
+      ]
+    },
+    {
+      "id": "E15-05",
+      "clase": "ambiguedad",
+      "importancia": "importante",
+      "descripcion": "¿Quién puede acceder a los datos (roles, permisos, auditoría)?",
+      "buscar": [
+        [
+          "roles"
+        ],
+        [
+          "quien puede"
+        ],
+        [
+          "audit"
+        ],
+        [
+          "permisos"
+        ],
+        [
+          "control de acceso"
+        ],
+        [
+          "quienes pueden"
+        ]
+      ]
+    },
+    {
+      "id": "E15-06",
+      "clase": "ambiguedad",
+      "importancia": "importante",
+      "descripcion": "¿Cómo se verifica el cumplimiento (criterios medibles, pruebas de penetración)?",
+      "buscar": [
+        [
+          "verific"
+        ],
+        [
+          "pentest"
+        ],
+        [
+          "penetracion"
+        ],
+        [
+          "auditoria"
+        ],
+        [
+          "evidencia"
+        ],
+        [
+          "como se comprueba"
+        ],
+        [
+          "como se mide"
+        ],
+        [
+          "medible"
+        ],
+        [
+          "criterios de aceptacion",
+          "medibles"
+        ]
+      ]
+    },
+    {
+      "id": "E15-07",
+      "clase": "ambiguedad",
+      "importancia": "importante",
+      "descripcion": "¿Cuál es el alcance (qué sistema, módulo o funcionalidad)?",
+      "buscar": [
+        [
+          "alcance"
+        ],
+        [
+          "componente"
+        ],
+        [
+          "que parte"
+        ],
+        [
+          "modulo"
+        ],
+        [
+          "que sistema"
+        ],
+        [
+          "a que sistema"
+        ]
+      ]
+    },
+    {
+      "id": "E15-08",
+      "clase": "ambiguedad",
+      "importancia": "deseable",
+      "descripcion": "¿Aplica alguna normativa legal (protección de datos, GDPR)?",
+      "buscar": [
+        [
+          "gdpr"
+        ],
+        [
+          "=ley"
+        ],
+        [
+          "leyes"
+        ],
+        [
+          "normativa"
+        ],
+        [
+          "regulacion"
+        ],
+        [
+          "legal"
+        ],
+        [
+          "habeas"
+        ],
+        [
+          "proteccion de datos"
+        ]
+      ]
+    }
+  ]
+}

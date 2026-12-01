@@ -1,0 +1,240 @@
+{
+  "historia": "E13_busqueda_rapida",
+  "tipo_historia": "ambigua",
+  "maximo_casos": 15,
+  "items": [
+    {
+      "id": "E13-01",
+      "clase": "ambiguedad",
+      "importancia": "critica",
+      "descripcion": "¿Qué significa \"rápido\"? Falta un tiempo máximo medible",
+      "buscar": [
+        [
+          "rapid",
+          "tiempo"
+        ],
+        [
+          "rapid",
+          "segundos"
+        ],
+        [
+          "rapid",
+          "medi"
+        ],
+        [
+          "latencia"
+        ],
+        [
+          "rendimiento"
+        ],
+        [
+          "tiempo maximo"
+        ],
+        [
+          "milisegundos"
+        ],
+        [
+          "rapid",
+          "umbral"
+        ],
+        [
+          "rapid",
+          "significa"
+        ],
+        [
+          "rapid",
+          "considera"
+        ],
+        [
+          "rapid",
+          "defin"
+        ]
+      ]
+    },
+    {
+      "id": "E13-02",
+      "clase": "ambiguedad",
+      "importancia": "critica",
+      "descripcion": "¿Qué significa \"relevante\" y cómo se mide u ordena?",
+      "buscar": [
+        [
+          "relevan"
+        ],
+        [
+          "criterio",
+          "orden"
+        ],
+        [
+          "ranking"
+        ],
+        [
+          "prioriza"
+        ],
+        [
+          "ordenamiento"
+        ]
+      ]
+    },
+    {
+      "id": "E13-03",
+      "clase": "ambiguedad",
+      "importancia": "importante",
+      "descripcion": "¿Qué se busca (productos, usuarios, documentos) y en qué campos?",
+      "buscar": [
+        [
+          "que se busca"
+        ],
+        [
+          "sobre que"
+        ],
+        [
+          "tipo de",
+          "busqueda"
+        ],
+        [
+          "entidades"
+        ],
+        [
+          "campos",
+          "busqueda"
+        ],
+        [
+          "que tipo de"
+        ],
+        [
+          "que contenido"
+        ]
+      ]
+    },
+    {
+      "id": "E13-04",
+      "clase": "ambiguedad",
+      "importancia": "importante",
+      "descripcion": "¿Con qué volumen de datos y usuarios concurrentes se mide?",
+      "buscar": [
+        [
+          "volumen"
+        ],
+        [
+          "concurren"
+        ],
+        [
+          "carga"
+        ],
+        [
+          "usuarios simultaneos"
+        ],
+        [
+          "cantidad de datos"
+        ],
+        [
+          "cantidad de registros"
+        ]
+      ]
+    },
+    {
+      "id": "E13-05",
+      "clase": "ambiguedad",
+      "importancia": "importante",
+      "descripcion": "¿Se toleran errores de escritura, sinónimos o tildes?",
+      "buscar": [
+        [
+          "errores de escritura"
+        ],
+        [
+          "sinonimo"
+        ],
+        [
+          "tilde"
+        ],
+        [
+          "ortograf"
+        ],
+        [
+          "typo"
+        ],
+        [
+          "tolerancia"
+        ],
+        [
+          "faltas de ortografia"
+        ]
+      ]
+    },
+    {
+      "id": "E13-06",
+      "clase": "ambiguedad",
+      "importancia": "importante",
+      "descripcion": "¿Cuál es la línea base actual? \"Más rápida\" que qué",
+      "buscar": [
+        [
+          "linea base"
+        ],
+        [
+          "tiempo actual"
+        ],
+        [
+          "mejora",
+          "porcentaje"
+        ],
+        [
+          "comparad"
+        ],
+        [
+          "mas rapida que"
+        ],
+        [
+          "situacion actual"
+        ],
+        [
+          "actualmente"
+        ]
+      ]
+    },
+    {
+      "id": "E13-07",
+      "clase": "ambiguedad",
+      "importancia": "deseable",
+      "descripcion": "¿Es una búsqueda web, de API o ambas?",
+      "buscar": [
+        [
+          "web",
+          "api"
+        ],
+        [
+          "interfaz",
+          "api"
+        ],
+        [
+          "endpoint"
+        ],
+        [
+          "donde se"
+        ],
+        [
+          "en que canal"
+        ]
+      ]
+    },
+    {
+      "id": "E13-08",
+      "clase": "caso",
+      "importancia": "deseable",
+      "descripcion": "Búsqueda sin resultados",
+      "buscar": [
+        [
+          "sin resultados"
+        ],
+        [
+          "no hay resultados"
+        ],
+        [
+          "no se encuentran"
+        ],
+        [
+          "ningun resultado"
+        ]
+      ]
+    }
+  ]
+}

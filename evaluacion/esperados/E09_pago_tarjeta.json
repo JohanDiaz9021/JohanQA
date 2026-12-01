@@ -1,0 +1,20 @@
+{
+  "historia": "E09_pago_tarjeta",
+  "tipo_historia": "api",
+  "maximo_casos": null,
+  "items": [
+    {"id": "E09-01", "clase": "caso", "importancia": "critica", "descripcion": "Pago exitoso de una orden pendiente (camino feliz)", "buscar": [["pago exitoso"], ["pago", "200"], ["pago", "201"], ["cobro exitoso"], ["pago aprobado"], ["pago", "aprobado"]]},
+    {"id": "E09-02", "clase": "caso", "importancia": "critica", "descripcion": "Una orden ya pagada no se puede pagar de nuevo", "buscar": [["ya pagada"], ["ya fue pagada"], ["pago duplicado"], ["pagar de nuevo"], ["segunda vez"], ["orden", "pagada"]]},
+    {"id": "E09-03", "clase": "caso", "importancia": "critica", "descripcion": "Idempotencia: reenviar la misma petición no cobra dos veces", "buscar": [["idempoten"], ["doble cobro"], ["dos veces"], ["reenvi"], ["duplicad"], ["cobro duplicado"]]},
+    {"id": "E09-04", "clase": "caso", "importancia": "critica", "descripcion": "Tarjeta rechazada devuelve 402 y la orden sigue pendiente", "buscar": [["402"], ["tarjeta rechazada"], ["rechazo", "pasarela"]]},
+    {"id": "E09-05", "clase": "caso", "importancia": "critica", "descripcion": "Solo el dueño de la orden puede pagarla", "buscar": [["otro usuario"], ["no es el dueno"], ["ajena"], ["no pertenece"], ["dueno"], ["propietario"], ["orden de otro"]]},
+    {"id": "E09-06", "clase": "caso", "importancia": "importante", "descripcion": "Orden inexistente", "buscar": [["404"], ["inexistente"], ["no existe"], ["orden", "invalida"]]},
+    {"id": "E09-07", "clase": "caso", "importancia": "importante", "descripcion": "El monto cobrado es el total de la orden y el cliente no puede manipularlo", "buscar": [["monto", "total"], ["manipul"], ["total de la orden"], ["monto", "orden"]]},
+    {"id": "E09-08", "clase": "caso", "importancia": "importante", "descripcion": "Token de tarjeta inválido, expirado o ausente", "buscar": [["token", "invalid"], ["token", "expirad"], ["token", "vacio"], ["token", "ausente"], ["sin token"], ["token", "no valido"], ["token", "faltante"]]},
+    {"id": "E09-09", "clase": "caso", "importancia": "critica", "descripcion": "Concurrencia: dos pagos simultáneos de la misma orden", "buscar": [["simultane"], ["concurren"], ["al mismo tiempo"], ["paralel"]]},
+    {"id": "E09-10", "clase": "caso", "importancia": "importante", "descripcion": "No se exponen datos de la tarjeta en respuestas ni mensajes de error", "buscar": [["datos de la tarjeta"], ["numero de tarjeta"], ["datos sensibles"], ["expone"], ["numero completo"]]},
+    {"id": "E09-11", "clase": "ambiguedad", "importancia": "importante", "descripcion": "¿Qué pasa si la pasarela no responde (timeout) y el estado del cobro es incierto?", "buscar": [["timeout"], ["tiempo de espera"], ["pasarela", "no responde"], ["estado incierto"], ["no responde"], ["sin respuesta"]]},
+    {"id": "E09-12", "clase": "ambiguedad", "importancia": "importante", "descripcion": "¿Cómo se identifica \"la misma petición\" (clave de idempotencia) y cuánto dura?", "buscar": [["misma peticion"], ["clave", "idempoten"], ["identifica"], ["header"], ["identificador unico"]]},
+    {"id": "E09-13", "clase": "ambiguedad", "importancia": "deseable", "descripcion": "¿Moneda, órdenes con total cero o reembolsos?", "buscar": [["moneda"], ["total", "cero"], ["total 0"], ["reembolso"]]}
+  ]
+}

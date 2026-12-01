@@ -1,0 +1,201 @@
+{
+  "historia": "E14_notificaciones",
+  "tipo_historia": "ambigua",
+  "maximo_casos": 15,
+  "items": [
+    {
+      "id": "E14-01",
+      "clase": "ambiguedad",
+      "importancia": "critica",
+      "descripcion": "¿Qué cuenta como \"novedad\"? Faltan los eventos que disparan una notificación",
+      "buscar": [
+        [
+          "novedad"
+        ],
+        [
+          "que eventos"
+        ],
+        [
+          "tipos de evento"
+        ],
+        [
+          "que desencadena"
+        ],
+        [
+          "que genera"
+        ],
+        [
+          "que cuenta como"
+        ]
+      ]
+    },
+    {
+      "id": "E14-02",
+      "clase": "ambiguedad",
+      "importancia": "critica",
+      "descripcion": "¿Por qué canal se envían (correo, push, dentro de la app, SMS)?",
+      "buscar": [
+        [
+          "canal"
+        ],
+        [
+          "correo",
+          "push"
+        ],
+        [
+          "sms"
+        ],
+        [
+          "=push"
+        ],
+        [
+          "por que medio"
+        ],
+        [
+          "via correo"
+        ]
+      ]
+    },
+    {
+      "id": "E14-03",
+      "clase": "ambiguedad",
+      "importancia": "critica",
+      "descripcion": "¿Qué significa \"no molestar\"? Frecuencia máxima y horarios",
+      "buscar": [
+        [
+          "molest"
+        ],
+        [
+          "frecuencia"
+        ],
+        [
+          "horario"
+        ],
+        [
+          "no molestar"
+        ],
+        [
+          "silenc"
+        ],
+        [
+          "limite de notificaciones"
+        ],
+        [
+          "cantidad de notificaciones"
+        ]
+      ]
+    },
+    {
+      "id": "E14-04",
+      "clase": "ambiguedad",
+      "importancia": "importante",
+      "descripcion": "¿Puede el usuario configurar o desactivar las notificaciones?",
+      "buscar": [
+        [
+          "configur"
+        ],
+        [
+          "desactiv"
+        ],
+        [
+          "preferencias"
+        ],
+        [
+          "opt"
+        ],
+        [
+          "darse de baja"
+        ],
+        [
+          "cancelar suscripcion"
+        ],
+        [
+          "silenciar"
+        ]
+      ]
+    },
+    {
+      "id": "E14-05",
+      "clase": "ambiguedad",
+      "importancia": "importante",
+      "descripcion": "¿Quién las recibe (todos los usuarios o solo suscritos / afectados)?",
+      "buscar": [
+        [
+          "todos los usuarios"
+        ],
+        [
+          "a quien"
+        ],
+        [
+          "quien recibe"
+        ],
+        [
+          "suscrit"
+        ],
+        [
+          "destinatario"
+        ],
+        [
+          "quienes"
+        ]
+      ]
+    },
+    {
+      "id": "E14-06",
+      "clase": "ambiguedad",
+      "importancia": "importante",
+      "descripcion": "¿Qué pasa si no se puede entregar (fallo, usuario sin conexión)?",
+      "buscar": [
+        [
+          "entrega",
+          "fall"
+        ],
+        [
+          "reintent"
+        ],
+        [
+          "offline"
+        ],
+        [
+          "sin conexion"
+        ],
+        [
+          "no se pueda entregar"
+        ],
+        [
+          "no se puede entregar"
+        ],
+        [
+          "falla",
+          "envio"
+        ]
+      ]
+    },
+    {
+      "id": "E14-07",
+      "clase": "ambiguedad",
+      "importancia": "deseable",
+      "descripcion": "¿Se agrupan en resúmenes? ¿Cuál es el contenido e idioma?",
+      "buscar": [
+        [
+          "agrup"
+        ],
+        [
+          "resumen"
+        ],
+        [
+          "idioma"
+        ],
+        [
+          "digest"
+        ],
+        [
+          "contenido"
+        ],
+        [
+          "consolid"
+        ]
+      ]
+    }
+  ]
+}

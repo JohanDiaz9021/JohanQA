@@ -1,0 +1,20 @@
+{
+  "historia": "E07_reserva_sala",
+  "tipo_historia": "api",
+  "maximo_casos": null,
+  "items": [
+    {"id": "E07-01", "clase": "caso", "importancia": "critica", "descripcion": "Reserva válida devuelve 201 con el id de la reserva", "buscar": [["201"]]},
+    {"id": "E07-02", "clase": "caso", "importancia": "critica", "descripcion": "Sin autenticación la reserva es rechazada (401)", "buscar": [["sin autenticacion"], ["401"], ["no autenticado"], ["sin token"], ["no autenticad"]]},
+    {"id": "E07-03", "clase": "caso", "importancia": "critica", "descripcion": "Reserva que se solapa con otra (total o parcialmente) es rechazada", "buscar": [["solap"], ["traslap"], ["se superpone"], ["conflicto", "horario"], ["empalm"]]},
+    {"id": "E07-04", "clase": "caso", "importancia": "critica", "descripcion": "Borde: reservas contiguas (una termina cuando otra empieza) sí se permiten", "buscar": [["contigu"], ["consecutiv"], ["termina", "empieza"], ["justo cuando termina"], ["fin", "inicio", "misma hora"], ["back-to-back"], ["adyacent"]]},
+    {"id": "E07-05", "clase": "caso", "importancia": "importante", "descripcion": "Borde de duración mínima: 29 minutos rechazada y 30 aceptada", "buscar": [["29 minutos"], ["30 minutos"], ["duracion minima"]]},
+    {"id": "E07-06", "clase": "caso", "importancia": "importante", "descripcion": "Borde de duración máxima: 4 horas aceptada y más de 4 horas rechazada", "buscar": [["4 horas"], ["duracion maxima"], ["4h"], ["241 minutos"]]},
+    {"id": "E07-07", "clase": "caso", "importancia": "importante", "descripcion": "Reserva en el pasado es rechazada", "buscar": [["pasado"]]},
+    {"id": "E07-08", "clase": "caso", "importancia": "critica", "descripcion": "Concurrencia: dos usuarios reservan el mismo horario al mismo tiempo", "buscar": [["simultane"], ["concurren"], ["al mismo tiempo"], ["paralel"]]},
+    {"id": "E07-09", "clase": "caso", "importancia": "importante", "descripcion": "hora_fin anterior o igual a hora_inicio", "buscar": [["fin", "anterior"], ["hora_fin", "hora_inicio"], ["fin antes"], ["fin", "menor", "inicio"], ["fin igual", "inicio"]]},
+    {"id": "E07-10", "clase": "caso", "importancia": "importante", "descripcion": "Sala inexistente", "buscar": [["sala", "inexistente"], ["404"], ["sala", "no existe"], ["sala", "invalida"]]},
+    {"id": "E07-11", "clase": "ambiguedad", "importancia": "importante", "descripcion": "¿Qué zona horaria y formato de hora se usan?", "buscar": [["zona horaria"], ["formato", "hora"], ["utc"]]},
+    {"id": "E07-12", "clase": "ambiguedad", "importancia": "deseable", "descripcion": "¿Se permiten reservas que cruzan la medianoche?", "buscar": [["medianoche"], ["dia siguiente"], ["otro dia"], ["cruza"]]},
+    {"id": "E07-13", "clase": "ambiguedad", "importancia": "deseable", "descripcion": "¿Hay horario de funcionamiento o anticipación máxima para reservar?", "buscar": [["horario de", "funcion"], ["anticipacion"], ["maxima", "dias"], ["horario de atencion"], ["horario laboral"]]}
+  ]
+}
