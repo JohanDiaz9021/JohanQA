@@ -159,6 +159,10 @@ def analizar_historia_gemini(cliente, historia: str, modo: str = "completo") -> 
         response_json_schema=herramienta(modo)["input_schema"],
         max_output_tokens=MAX_TOKENS * 2,  # Gemini cuenta aquí también su "pensamiento" interno
     )
+    # GEMINI_THINKING: tokens máximos de pensamiento (0 = sin pensar, -1 = automático). Sin definir = automático.
+    pensamiento = os.getenv("GEMINI_THINKING")
+    if pensamiento is not None:
+        config.thinking_config = types.ThinkingConfig(thinking_budget=int(pensamiento))
     for intento in range(len(ESPERAS_REINTENTO) + 1):
         try:
             respuesta = cliente.models.generate_content(
