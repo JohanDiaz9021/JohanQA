@@ -15,6 +15,8 @@ JohanQA/
 ├── resultados/               ← cada ejecución crea una carpeta con fecha, proveedor y modo
 ├── qa_agent.py               ← el script
 ├── plantillas.py             ← casos genéricos generados con código (sin IA)
+├── app.py                    ← interfaz web (Streamlit)
+├── exportar.py               ← exportación a Excel con formato
 ├── BITACORA.md               ← experimentos y aprendizajes
 └── requirements.txt
 ```
@@ -50,6 +52,18 @@ python qa_agent.py historias/                             # todas
 python qa_agent.py historias/ --proveedor claude          # usar Claude
 python qa_agent.py historias/ --modo completo             # la IA hace todo (línea base)
 ```
+
+### Interfaz web (Fase 2)
+
+```bash
+streamlit run app.py
+```
+
+Se abre en el navegador. Pegas o eliges una historia, el agente genera los casos,
+tú los revisas en una tabla editable (editar, descartar con «Incluir», agregar los
+tuyos) y exportas a un Excel con hojas *Resumen*, *Casos*, *Ambigüedades* y
+*Supuestos*. La descarga se habilita solo después de marcar que revisaste los casos.
+Antes de abrirla, configura la clave del proveedor (ver Instalación).
 
 ### Modos
 
@@ -103,7 +117,7 @@ Plantilla de bitácora:
 ## Fases
 
 - **Fase 1 (lista):** el cerebro: prompt, salida estructurada, validaciones y modo híbrido.
-- **Fase 2:** interfaz sencilla (Streamlit) y exportación a Excel con formato.
+- **Fase 2 (lista):** interfaz con Streamlit y exportación a Excel con formato.
 - **Fase 3:** conjunto de evaluación con puntaje automático (el "entrenamiento" real).
 - **Fase 4–5:** el agente genera pruebas en pytest (API) y Playwright (web), las
   ejecuta y redacta los reportes de bugs.

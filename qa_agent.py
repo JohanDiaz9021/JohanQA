@@ -345,6 +345,21 @@ def imprimir_resumen(nombre: str, resultado: dict, avisos: list[str]) -> None:
         print(f"Tokens: {uso['entrada']} entrada / {uso['salida']} salida")
 
 
+def crear_cliente(proveedor: str):
+    """Devuelve (cliente, tupla de excepciones de API). Los imports van aquí para que --dry-run no necesite nada."""
+    if proveedor == "gemini":
+        from google import genai
+        from google.genai import errors as genai_errors
+        from google.genai import types as genai_types
+
+        # system_instruction solo está habilitado en v1beta
+        cliente = genai.Client(http_options=genai_types.HttpOptions(api_version="v1beta"))  # lee GEMINI_API_KEY
+        return cliente, (genai_errors.APIError,)
+    import anthropic
+
+    return anthropic.Anthropic(), (anthropic.APIError,)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Agente QA: historias de usuario -> casos de prueba")
     parser.add_argument("ruta", type=Path, help="Archivo .md de una historia o carpeta con varias")
@@ -379,21 +394,7 @@ def main() -> int:
         print(f"Falta la variable de entorno {CLAVES[proveedor]} (revisa el README).")
         return 1
 
-    # Se importa aquí para que --dry-run funcione sin instalar nada
-    if proveedor == "gemini":
-        from google import genai
-        from google.genai import errors as genai_errors
-
-        from google.genai import types as genai_types
-
-        # system_instruction solo está habilitado en v1beta
-        cliente = genai.Client(http_options=genai_types.HttpOptions(api_version="v1beta"))  # lee GEMINI_API_KEY
-        errores_api: tuple = (genai_errors.APIError,)
-    else:
-        import anthropic
-
-        cliente = anthropic.Anthropic()
-        errores_api = (anthropic.APIError,)
+    cliente, errores_api = crear_cliente(proveedor)
 
     print(f"Proveedor: {proveedor} · modelo: {MODELOS[proveedor]} · modo: {modo}")
     carpeta = RESULTADOS_DIR / f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{proveedor}_{modo}"
