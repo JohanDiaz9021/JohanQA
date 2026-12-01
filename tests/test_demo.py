@@ -80,7 +80,7 @@ def test_en_modo_demo_se_puede_generar_revisar_y_descargar_sin_llamar_a_ninguna_
     assert int(metricas["Casos propuestos"]) > 10 and metricas["Tiempo estimado"] != "—"
     assert any("modo demo" in c.value.lower() for c in at.caption)      # avisa que es un resultado guardado
     at.checkbox[0].check().run()
-    assert len(at.get("download_button")) == 1 and not at.exception
+    assert len(at.get("download_button")) == 4 and not at.exception  # Excel, Gherkin, Jira y Xray
 
 
 def test_en_modo_demo_las_validaciones_se_ejecutan_de_verdad(sin_claves):

@@ -19,6 +19,7 @@ import streamlit as st
 import demo as demo_mod
 import qa_agent as q
 from exportar import a_excel
+from exportar_formatos import a_csv_jira, a_csv_xray, a_gherkin
 
 HISTORIAS_DIR = Path(__file__).parent / "historias"
 NUEVA = "Pegar una historia nueva"
@@ -64,9 +65,9 @@ def tabla_a_casos(tabla: pd.DataFrame, solo_incluidos: bool = True) -> list[dict
     return casos
 
 
-def nombre_archivo(nombre: str) -> str:
+def nombre_archivo(nombre: str, extension: str = "xlsx", prefijo: str = "casos") -> str:
     base = re.sub(r"[^\w\-]+", "_", nombre).strip("_") or "historia"
-    return f"casos_{base}_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+    return f"{prefijo}_{base}_{datetime.now().strftime('%Y%m%d_%H%M')}.{extension}"
 
 
 # ---------------------------------------------------------------- barra lateral
@@ -268,6 +269,26 @@ if resultado:
         st.download_button(
             "Descargar Excel", icon=":material/download:", data=excel, file_name=nombre_archivo(st.session_state.get("nombre", "")),
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary",
+        )
+        st.caption("Otros formatos para tu equipo (los CSV de Jira y Xray no se probaron contra una instalación real: "
+                   "revisa el mapeo de columnas al importar).")
+        nombre = st.session_state.get("nombre", "")
+        c_gherkin, c_jira, c_xray = st.columns(3)
+        c_gherkin.download_button(
+            "Gherkin (.feature)", icon=":material/description:", width="stretch",
+            data=a_gherkin(resultado, casos_revisados, nombre).encode("utf-8"),
+            file_name=nombre_archivo(nombre, "feature", "casos"), mime="text/plain",
+            help="Escenarios Dado / Cuando / Entonces en español, para equipos que usan BDD.",
+        )
+        c_jira.download_button(
+            "CSV para Jira", icon=":material/table:", width="stretch", data=a_csv_jira(casos_revisados),
+            file_name=nombre_archivo(nombre, "csv", "jira"), mime="text/csv",
+            help="Un caso por fila, como incidencias de tipo Test.",
+        )
+        c_xray.download_button(
+            "CSV para Xray", icon=":material/table:", width="stretch", data=a_csv_xray(casos_revisados),
+            file_name=nombre_archivo(nombre, "csv", "xray"), mime="text/csv",
+            help="Pruebas manuales con una fila por paso.",
         )
     else:
         st.button("Descargar Excel", icon=":material/download:", disabled=True, help="Marca la casilla de revisión (y deja al menos un caso).")

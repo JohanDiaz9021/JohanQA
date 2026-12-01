@@ -25,6 +25,7 @@ JohanQA/
 ├── app.py                    ← interfaz web (Streamlit)
 ├── demo.py                   ← carga de la demo
 ├── exportar.py               ← exportación a Excel con formato
+├── exportar_formatos.py      ← exportación a Gherkin y CSV para Jira y Xray
 ├── BITACORA.md               ← experimentos y aprendizajes
 ├── .env.example              ← plantilla para tus claves
 └── LICENSE
@@ -96,6 +97,23 @@ tuyos) y exportas a un Excel con hojas *Resumen*, *Casos*, *Ambigüedades* y
 *Supuestos*. La descarga se habilita solo después de marcar que revisaste los casos.
 Antes de abrirla, configura la clave del proveedor (ver Instalación).
 
+### Formatos de exportación
+
+Además del Excel, la interfaz exporta los casos revisados para integrarlos al flujo de un equipo:
+
+| Formato | Para qué | Cómo queda |
+|---|---|---|
+| **Gherkin** (`.feature`) | Equipos que usan BDD (Cucumber, Behave...) | Un escenario por caso, en español: `Dado` (precondiciones), `Cuando` y `Y` (pasos), `Entonces` (resultado esperado), con etiquetas de prioridad, tipo, capa y complejidad. Las ambigüedades y los supuestos van como comentarios. |
+| **CSV para Jira** | Importar los casos como incidencias de tipo *Test* | Una fila por caso; los pasos van en la descripción con el marcado de Jira; prioridad traducida a High/Medium/Low; el tiempo estimado en *Original Estimate*. |
+| **CSV para Xray** | Importar pruebas manuales con pasos | Una fila por paso (acción, datos, resultado esperado). |
+
+La línea de comandos también guarda un `.feature` junto al JSON y el CSV.
+
+Dos advertencias honestas: los pasos se copian tal como los escribió el agente (en infinitivo, por ejemplo
+"Cuando navegar a la sección..."), sin reconjugarlos; y **los CSV de Jira y Xray no se probaron contra una
+instalación real**. Siguen las convenciones de columnas de cada herramienta, pero revisa el mapeo en el
+asistente de importación antes de cargar muchos casos.
+
 ### Modos
 
 - **`hibrido` (por defecto):** la IA analiza la historia, declara los campos de
@@ -164,7 +182,7 @@ Plantilla de bitácora:
 
 ## Pruebas automáticas
 
-El proyecto se prueba a sí mismo: más de 140 pruebas con `pytest` que **no llaman a ninguna API** (el agente se
+El proyecto se prueba a sí mismo: más de 160 pruebas con `pytest` que **no llaman a ninguna API** (el agente se
 simula) y que corren solas en GitHub Actions en cada push.
 
 ```bash

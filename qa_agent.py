@@ -20,6 +20,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from exportar_formatos import a_gherkin
 from plantillas import TIEMPO_POR_COMPLEJIDAD
 
 BASE_DIR = Path(__file__).parent
@@ -454,6 +455,7 @@ def guardar(resultado: dict, nombre: str, carpeta: Path) -> None:
             fila = dict(caso)
             fila["pasos"] = "\n".join(f"{i}. {p}" for i, p in enumerate(caso.get("pasos", []), 1))
             escritor.writerow(fila)
+    (carpeta / f"{nombre}.feature").write_text(a_gherkin(resultado, resultado.get("casos", []), nombre), encoding="utf-8")
 
 
 def imprimir_resumen(nombre: str, resultado: dict, avisos: list[str]) -> None:

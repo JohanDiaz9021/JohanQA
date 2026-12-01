@@ -51,7 +51,7 @@ def test_la_descarga_exige_marcar_que_se_reviso(monkeypatch):
     at = generar(abrir_app(monkeypatch, RESULTADO))
     assert len(at.get("download_button")) == 0
     at.checkbox[0].check().run()
-    assert len(at.get("download_button")) == 1 and not at.exception
+    assert len(at.get("download_button")) == 4 and not at.exception  # Excel, Gherkin, Jira y Xray
 
 
 def test_el_panel_de_caso_completo_muestra_el_caso_elegido(monkeypatch):
