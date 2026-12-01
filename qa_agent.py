@@ -1,0 +1,355 @@
+"""Agente QA - Fase 1.
+
+Lee una historia de usuario, le pide a Claude que diseñe los casos de prueba
+y guarda el resultado en JSON y CSV.
+
+Uso:
+    python qa_agent.py historias/02_crear_producto_api.md
+    python qa_agent.py historias/            # procesa todas las historias
+    python qa_agent.py historias/ --dry-run  # muestra lo que se enviaría, sin llamar a la API
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import sys
+from datetime import datetime
+from pathlib import Path
+
+BASE_DIR = Path(__file__).parent
+PROMPT_PATH = BASE_DIR / "prompts" / "qa_system_prompt.md"
+RESULTADOS_DIR = BASE_DIR / "resultados"
+
+PROVEEDORES = ("gemini", "claude")
+MODELOS = {
+    "claude": os.getenv("QA_MODEL", "claude-sonnet-5-5"),
+    "gemini": os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+}
+CLAVES = {"claude": "ANTHROPIC_API_KEY", "gemini": "GEMINI_API_KEY"}
+MODELO = MODELOS["claude"]
+MAX_TOKENS = 8000
+
+TIPOS = ["happy_path", "negativo", "limite", "validacion", "seguridad", "concurrencia", "usabilidad"]
+
+# Esta herramienta no "hace" nada: es un truco para obligar al modelo a responder
+# con exactamente esta estructura. Cambiar este esquema cambia lo que produce el agente.
+HERRAMIENTA_CASOS = {
+    "name": "registrar_casos_de_prueba",
+    "description": "Registra el análisis de QA y los casos de prueba diseñados para la historia.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "resumen": {
+                "type": "string",
+                "description": "Una o dos frases sobre qué hace la funcionalidad y dónde está el mayor riesgo.",
+            },
+            "capa": {"type": "string", "enum": ["api", "web", "ambas"]},
+            "ambiguedades": {
+                "type": "array",
+                "description": "Preguntas que habría que hacerle al equipo porque la historia no las responde.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "pregunta": {"type": "string"},
+                        "impacto": {"type": "string", "description": "Qué podría salir mal si no se aclara."},
+                    },
+                    "required": ["pregunta", "impacto"],
+                },
+            },
+            "supuestos": {"type": "array", "items": {"type": "string"}},
+            "casos": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "string", "description": "Formato CP-001, CP-002..."},
+                        "titulo": {"type": "string"},
+                        "tipo": {"type": "string", "enum": TIPOS},
+                        "capa": {"type": "string", "enum": ["api", "web"]},
+                        "prioridad": {"type": "string", "enum": ["alta", "media", "baja"]},
+                        "precondiciones": {"type": "string"},
+                        "pasos": {"type": "array", "items": {"type": "string"}},
+                        "datos_prueba": {"type": "string"},
+                        "resultado_esperado": {"type": "string"},
+                        "criterio_relacionado": {"type": "string"},
+                    },
+                    "required": [
+                        "id", "titulo", "tipo", "capa", "prioridad", "precondiciones",
+                        "pasos", "datos_prueba", "resultado_esperado", "criterio_relacionado",
+                    ],
+                },
+            },
+        },
+        "required": ["resumen", "capa", "ambiguedades", "supuestos", "casos"],
+    },
+}
+
+
+MODOS = ("hibrido", "completo")
+PROMPT_HIBRIDO_PATH = BASE_DIR / "prompts" / "modo_hibrido.md"
+
+# En modo híbrido la IA también declara los campos de entrada; el código genera sus casos genéricos.
+ESQUEMA_CAMPOS = {
+    "type": "array",
+    "description": "Todos los campos de entrada de la historia (formularios o cuerpo de API). Vacío si no hay.",
+    "items": {
+        "type": "object",
+        "properties": {
+            "nombre": {"type": "string"},
+            "tipo": {"type": "string", "enum": ["texto", "email", "numero", "fecha", "password"]},
+            "capa": {"type": "string", "enum": ["api", "web"]},
+            "obligatorio": {"type": "boolean"},
+            "contexto": {"type": "string", "description": "Pantalla o endpoint donde aparece, ej. 'POST /productos'."},
+        },
+        "required": ["nombre", "tipo", "capa", "obligatorio", "contexto"],
+    },
+}
+
+
+def herramienta(modo: str) -> dict:
+    """Esquema de salida según el modo (en híbrido se agrega 'campos')."""
+    if modo != "hibrido":
+        return HERRAMIENTA_CASOS
+    h = json.loads(json.dumps(HERRAMIENTA_CASOS))  # copia profunda
+    h["input_schema"]["properties"]["campos"] = ESQUEMA_CAMPOS
+    h["input_schema"]["required"].append("campos")
+    return h
+
+
+def prompt_sistema(modo: str) -> str:
+    texto = PROMPT_PATH.read_text(encoding="utf-8")
+    if modo == "hibrido":
+        texto += "\n\n" + PROMPT_HIBRIDO_PATH.read_text(encoding="utf-8")
+    return texto
+
+
+def construir_peticion(historia: str, modo: str = "completo") -> dict:
+    """Arma todo lo que se le envía al modelo. Separado para poder inspeccionarlo con --dry-run."""
+    return {
+        "model": MODELO,
+        "max_tokens": MAX_TOKENS,
+        "system": prompt_sistema(modo),
+        "tools": [herramienta(modo)],
+        "tool_choice": {"type": "tool", "name": HERRAMIENTA_CASOS["name"]},
+        "messages": [
+            {
+                "role": "user",
+                "content": f"Diseña los casos de prueba para esta historia de usuario:\n\n{historia}",
+            }
+        ],
+    }
+
+
+ESPERAS_REINTENTO = (5, 15, 40)  # segundos entre reintentos
+CODIGOS_TEMPORALES = (429, 500, 503, 504)
+
+
+def analizar_historia_gemini(cliente, historia: str, modo: str = "completo") -> dict:
+    """Misma tarea con Gemini: en vez de la herramienta forzada, se le pasa el esquema JSON."""
+    import time
+
+    from google.genai import errors, types
+
+    config = types.GenerateContentConfig(
+        system_instruction=prompt_sistema(modo),
+        response_mime_type="application/json",
+        response_json_schema=herramienta(modo)["input_schema"],
+        max_output_tokens=MAX_TOKENS * 2,  # Gemini cuenta aquí también su "pensamiento" interno
+    )
+    for intento in range(len(ESPERAS_REINTENTO) + 1):
+        try:
+            respuesta = cliente.models.generate_content(
+                model=MODELOS["gemini"],
+                contents=f"Diseña los casos de prueba para esta historia de usuario:\n\n{historia}",
+                config=config,
+            )
+            break
+        except errors.APIError as e:
+            if e.code not in CODIGOS_TEMPORALES or intento == len(ESPERAS_REINTENTO):
+                raise
+            espera = ESPERAS_REINTENTO[intento]
+            print(f"  [reintento {intento + 1}/{len(ESPERAS_REINTENTO)}] Gemini respondió {e.code}; espero {espera}s...")
+            time.sleep(espera)
+    try:
+        resultado = json.loads(respuesta.text)
+    except (json.JSONDecodeError, TypeError) as e:
+        raise RuntimeError(f"Gemini no devolvió JSON válido (¿respuesta cortada o bloqueada?): {e}")
+    uso = respuesta.usage_metadata
+    resultado["_uso_tokens"] = {
+        "entrada": uso.prompt_token_count or 0,
+        "salida": (uso.candidates_token_count or 0) + (uso.thoughts_token_count or 0),
+    }
+    return resultado
+
+
+def combinar_casos(resultado: dict, modo: str) -> dict:
+    """Marca el origen de cada caso y, en modo híbrido, suma los casos generados por plantillas."""
+    from plantillas import expandir_campos
+
+    for caso in resultado.get("casos", []):
+        caso["origen"] = "ia"
+    if modo == "hibrido":
+        resultado["casos"] = resultado.get("casos", []) + expandir_campos(resultado.get("campos", []))
+    return resultado
+
+
+def analizar_historia(cliente, historia: str, proveedor: str = "claude", modo: str = "completo") -> dict:
+    if proveedor == "gemini":
+        return combinar_casos(analizar_historia_gemini(cliente, historia, modo), modo)
+    respuesta = cliente.messages.create(**construir_peticion(historia, modo))
+
+    if respuesta.stop_reason == "max_tokens":
+        raise RuntimeError("La respuesta se cortó por límite de tokens. Sube MAX_TOKENS o pide menos casos.")
+
+    for bloque in respuesta.content:
+        if bloque.type == "tool_use" and bloque.name == HERRAMIENTA_CASOS["name"]:
+            resultado = dict(bloque.input)
+            resultado["_uso_tokens"] = {
+                "entrada": respuesta.usage.input_tokens,
+                "salida": respuesta.usage.output_tokens,
+            }
+            return combinar_casos(resultado, modo)
+
+    raise RuntimeError("El modelo no devolvió los casos en el formato esperado.")
+
+
+def validar(resultado: dict) -> list[str]:
+    """Revisiones baratas sin IA. En la Fase 3 esto crecerá hasta ser tu evaluador."""
+    avisos = []
+    casos = resultado.get("casos", [])
+    if not casos:
+        avisos.append("No se generó ningún caso.")
+    ids = [c.get("id") for c in casos]
+    if len(ids) != len(set(ids)):
+        avisos.append("Hay IDs de casos repetidos.")
+    tipos_presentes = {c.get("tipo") for c in casos}
+    for tipo in ("happy_path", "negativo"):
+        if tipo not in tipos_presentes:
+            avisos.append(f"No hay ningún caso de tipo '{tipo}'.")
+    vagos = ("funciona correctamente", "funciona bien", "se comporta como se espera")
+    for c in casos:
+        if any(v in c.get("resultado_esperado", "").lower() for v in vagos):
+            avisos.append(f"{c.get('id')}: resultado esperado poco verificable.")
+        if len(c.get("pasos", [])) == 0:
+            avisos.append(f"{c.get('id')}: no tiene pasos.")
+    return avisos
+
+
+def guardar(resultado: dict, nombre: str, carpeta: Path) -> None:
+    carpeta.mkdir(parents=True, exist_ok=True)
+    (carpeta / f"{nombre}.json").write_text(
+        json.dumps(resultado, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    columnas = [
+        "id", "titulo", "tipo", "capa", "prioridad", "precondiciones",
+        "pasos", "datos_prueba", "resultado_esperado", "criterio_relacionado", "origen",
+    ]
+    # utf-8-sig para que Excel muestre bien las tildes
+    with open(carpeta / f"{nombre}.csv", "w", newline="", encoding="utf-8-sig") as f:
+        escritor = csv.DictWriter(f, fieldnames=columnas, extrasaction="ignore")
+        escritor.writeheader()
+        for caso in resultado.get("casos", []):
+            fila = dict(caso)
+            fila["pasos"] = "\n".join(f"{i}. {p}" for i, p in enumerate(caso.get("pasos", []), 1))
+            escritor.writerow(fila)
+
+
+def imprimir_resumen(nombre: str, resultado: dict, avisos: list[str]) -> None:
+    casos = resultado.get("casos", [])
+    print(f"\n=== {nombre} ===")
+    print(resultado.get("resumen", ""))
+    conteo: dict[str, int] = {}
+    for c in casos:
+        conteo[c["tipo"]] = conteo.get(c["tipo"], 0) + 1
+    print(f"Casos: {len(casos)}  ->  " + ", ".join(f"{t}: {n}" for t, n in sorted(conteo.items())))
+    n_plantilla = sum(1 for c in casos if c.get("origen") == "plantilla")
+    if n_plantilla:
+        print(f"  de los cuales {n_plantilla} salieron de plantillas (sin tokens) y {len(casos) - n_plantilla} de la IA")
+    if resultado.get("ambiguedades"):
+        print("Ambigüedades detectadas:")
+        for a in resultado["ambiguedades"]:
+            print(f"  - {a['pregunta']}")
+    for aviso in avisos:
+        print(f"  [AVISO] {aviso}")
+    uso = resultado.get("_uso_tokens")
+    if uso:
+        print(f"Tokens: {uso['entrada']} entrada / {uso['salida']} salida")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Agente QA: historias de usuario -> casos de prueba")
+    parser.add_argument("ruta", type=Path, help="Archivo .md de una historia o carpeta con varias")
+    parser.add_argument("--dry-run", action="store_true", help="Muestra la petición sin llamar a la API")
+    parser.add_argument("--proveedor", choices=PROVEEDORES, default="gemini",
+                        help="Modelo a usar (por defecto: gemini)")
+    parser.add_argument("--modo", choices=MODOS, default="hibrido",
+                        help="hibrido: la IA hace lo específico y el código los casos genéricos (por defecto); "
+                             "completo: la IA hace todo (línea base)")
+    args = parser.parse_args()
+    proveedor = args.proveedor
+    modo = args.modo
+
+    if args.ruta.is_dir():
+        archivos = sorted(args.ruta.glob("*.md"))
+    elif args.ruta.is_file():
+        archivos = [args.ruta]
+    else:
+        print(f"No existe: {args.ruta}")
+        return 1
+    if not archivos:
+        print("No se encontraron historias (.md).")
+        return 1
+
+    if args.dry_run:
+        peticion = construir_peticion(archivos[0].read_text(encoding="utf-8"), modo)
+        peticion["system"] = peticion["system"][:300] + "\n... (recortado)"
+        print(json.dumps(peticion, ensure_ascii=False, indent=2))
+        return 0
+
+    if not os.getenv(CLAVES[proveedor]):
+        print(f"Falta la variable de entorno {CLAVES[proveedor]} (revisa el README).")
+        return 1
+
+    # Se importa aquí para que --dry-run funcione sin instalar nada
+    if proveedor == "gemini":
+        from google import genai
+        from google.genai import errors as genai_errors
+
+        from google.genai import types as genai_types
+
+        # system_instruction solo está habilitado en v1beta
+        cliente = genai.Client(http_options=genai_types.HttpOptions(api_version="v1beta"))  # lee GEMINI_API_KEY
+        errores_api: tuple = (genai_errors.APIError,)
+    else:
+        import anthropic
+
+        cliente = anthropic.Anthropic()
+        errores_api = (anthropic.APIError,)
+
+    print(f"Proveedor: {proveedor} · modelo: {MODELOS[proveedor]} · modo: {modo}")
+    carpeta = RESULTADOS_DIR / f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{proveedor}_{modo}"
+    errores = 0
+
+    for archivo in archivos:
+        try:
+            resultado = analizar_historia(cliente, archivo.read_text(encoding="utf-8"), proveedor, modo)
+        except (*errores_api, RuntimeError) as e:
+            print(f"\n=== {archivo.stem} ===\n  [ERROR] {e}")
+            errores += 1
+            continue
+        avisos = validar(resultado)
+        guardar(resultado, archivo.stem, carpeta)
+        imprimir_resumen(archivo.stem, resultado, avisos)
+
+    if errores < len(archivos):
+        print(f"\nResultados guardados en: {carpeta}")
+    if errores:
+        print(f"{errores} de {len(archivos)} historias fallaron.")
+    return 1 if errores else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

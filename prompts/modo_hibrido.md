@@ -1,0 +1,23 @@
+# Modo híbrido (instrucciones adicionales)
+
+En este modo el código genera automáticamente los casos **genéricos de cada campo**
+de entrada. Por eso, para ahorrar trabajo, sigue estas reglas ADICIONALES (tienen
+prioridad sobre las anteriores):
+
+1. **Declara todos los campos de entrada** de la historia en `campos` (nombre, tipo,
+   capa, si es obligatorio y dónde aparece). Si la historia no tiene campos de
+   entrada (por ejemplo, solo consulta datos), devuelve una lista vacía.
+2. **NO escribas casos genéricos por campo.** El código ya los cubre: campo vacío,
+   solo espacios, texto muy largo, emojis/Unicode, XSS, inyección SQL, formato de
+   correo inválido, cero/negativo/no numérico/valor enorme/decimales, fechas
+   inexistentes o bisiestas, y contraseña expuesta.
+3. **Escribe SOLO los casos que requieren entender esta historia:**
+   - cada regla de negocio y criterio de aceptación (cumplirla y romperla),
+   - límites propios de la historia (por ejemplo "5 intentos": probar 4 y 5),
+   - autorización (usuario accediendo a datos de otro), estados y transiciones,
+   - concurrencia e idempotencia, flujos de varios pasos y casos de usabilidad
+     web (doble clic, botón atrás, teclado, móvil) cuando apliquen.
+4. Mantén las ambigüedades y los supuestos: son lo más valioso que aportas.
+5. Resultados esperados siempre verificables: un solo comportamiento posible, sin
+   "podría" ni "o". Si la historia no define el comportamiento, regístralo como
+   ambigüedad en vez de inventarlo.
