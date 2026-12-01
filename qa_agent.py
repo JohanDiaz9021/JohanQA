@@ -103,8 +103,13 @@ ESQUEMA_CAMPOS = {
             "capa": {"type": "string", "enum": ["api", "web"]},
             "obligatorio": {"type": "boolean"},
             "contexto": {"type": "string", "description": "Pantalla o endpoint donde aparece, ej. 'POST /productos'."},
+            "explicito": {
+                "type": "boolean",
+                "description": "true SOLO si la historia nombra o describe claramente este dato de entrada. "
+                               "false si lo deduces o lo inventas.",
+            },
         },
-        "required": ["nombre", "tipo", "capa", "obligatorio", "contexto"],
+        "required": ["nombre", "tipo", "capa", "obligatorio", "contexto", "explicito"],
     },
 }
 

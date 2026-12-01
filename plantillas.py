@@ -102,6 +102,15 @@ PLANTILLAS_WEB = [
 ]
 
 
+def _normalizar(nombre: str) -> str:
+    """'Fecha de Inicio' y 'fecha_inicio' deben contar como el mismo campo."""
+    import unicodedata
+
+    sin_tildes = unicodedata.normalize("NFD", nombre.lower())
+    sin_tildes = "".join(c for c in sin_tildes if unicodedata.category(c) != "Mn")
+    return "".join(c for c in sin_tildes if c.isalnum())
+
+
 def _pasos(capa: str, campo: str, contexto: str, valor: str) -> list[str]:
     donde = f" en {contexto}" if contexto else ""
     if capa == "api":
@@ -120,7 +129,14 @@ def _pasos(capa: str, campo: str, contexto: str, valor: str) -> list[str]:
 def expandir_campos(campos: list[dict], capa_historia: str = "") -> list[dict]:
     """Convierte los campos declarados por la IA (y, si la historia es web, la usabilidad web) en casos estándar."""
     casos = []
+    vistos = set()
     for campo in campos:
+        if not campo.get("explicito", True):
+            continue  # campo deducido por la IA: no se generan casos sobre algo que la historia no dice
+        clave_campo = _normalizar(campo.get("nombre", ""))
+        if clave_campo in vistos:
+            continue  # mismo campo declarado dos veces (p. ej. en API y en web)
+        vistos.add(clave_campo)
         nombre = campo.get("nombre", "campo")
         tipo = campo.get("tipo", "texto")
         capa = campo.get("capa", "web")
