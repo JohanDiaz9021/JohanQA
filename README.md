@@ -2,48 +2,67 @@
 
 ![Pruebas](https://github.com/JohanDiaz9021/JohanQA/actions/workflows/pruebas.yml/badge.svg)
 
-Recibe una historia de usuario y genera casos de prueba (API y web) con
-ambigüedades, supuestos y prioridades. Los resultados salen en JSON y en CSV
-(se abre directo en Excel). La IA propone y una persona revisa y decide.
+**Convierte una historia de usuario en un plan de pruebas priorizado, señala lo que la historia no aclara y lo
+exporta para que una persona de QA lo revise.** Además escribe y ejecuta pruebas automatizadas de APIs, y todo se
+mide con un evaluador para saber si es confiable. La IA propone y una persona decide.
 
-## Estructura
+El problema: en muchos equipos, QA recibe historias de usuario y diseña a mano todos los casos de prueba. Es
+trabajo repetitivo y es fácil olvidar los casos borde (un monto en cero, un usuario viendo datos de otro, un doble
+clic en "Pagar"). Esta herramienta hace el trabajo pesado y deja a la persona de QA lo que más valor tiene: el criterio.
 
-```
-JohanQA/
-├── prompts/
-│   ├── qa_system_prompt.md   ← el "cerebro": aquí entrenas al agente
-│   ├── modo_hibrido.md       ← reglas extra del modo híbrido
-│   └── extras/               ← variantes de prompt para experimentos
-├── historias/                ← historias de ejemplo (agrega las tuyas)
-├── demo/                     ← resultados reales guardados para probar sin clave
-├── evaluacion/               ← 15 historias, lo esperado de cada una y reportes de medición
-├── tests/                    ← pruebas automáticas (pytest)
-├── resultados/               ← cada ejecución crea una carpeta (no se sube a git)
-├── qa_agent.py               ← el agente: prompt, salida estructurada, validaciones
-├── plantillas.py             ← casos genéricos generados con código (sin IA)
-├── evaluar.py                ← el evaluador con puntaje (Fase 3)
-├── agente_pruebas.py         ← escribe, ejecuta y evalúa pruebas pytest (Fases 4 y 5)
-├── demo_bugs/                ← API de transferencias con 5 errores sembrados y su contrato OpenAPI
-├── app.py                    ← interfaz web (Streamlit)
-├── demo.py                   ← carga de la demo
-├── exportar.py               ← exportación a Excel con formato
-├── exportar_formatos.py      ← exportación a Gherkin y CSV para Jira y Xray
-├── BITACORA.md               ← experimentos y aprendizajes
-├── .env.example              ← plantilla para tus claves
-└── LICENSE
-```
+## Qué demuestra este proyecto
 
-## Probarlo sin clave (modo demo)
+- **IA donde hace falta criterio, código donde basta una regla.** El modelo analiza la historia, detecta ambigüedades y
+  escribe los casos propios; el código genera los casos genéricos por campo, calcula los tiempos, valida el resultado y
+  puntúa. Nada de eso se le pide al modelo.
+- **Medir en lugar de adivinar.** Un evaluador puntúa al agente contra 15 historias con lo que un buen QA debería
+  detectar, repite las corridas, separa las historias "vistas" de las "no vistas" para no memorizar el examen y fija el
+  criterio de éxito **antes** de medir. La [bitácora](BITACORA.md) registra también lo que salió mal.
+- **Una persona siempre decide.** La descarga exige marcar que se revisaron los casos; el agente propone y no impone.
+- **Rigor de ingeniería.** Más de 260 pruebas automáticas que no llaman a ninguna API, verificadas con mutaciones
+  (romper el código a propósito y comprobar que las pruebas lo detectan), integración continua y comprobación en un clon limpio.
+- **Honestidad sobre los límites.** Cada número dice qué se midió, con cuántas corridas y qué falta (ver
+  [Estado: qué está medido y qué no](#estado-qué-está-medido-y-qué-no)).
+
+## Pruébalo en 2 minutos, sin clave
 
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Sin ninguna clave configurada, la app arranca en **modo demo**: carga resultados reales que el agente
-(Gemini) generó para 5 historias de ejemplo, sin llamar a ninguna API ni gastar cuota. Puedes revisar los
-casos, editarlos, ver el tiempo estimado y descargar el Excel. Las validaciones en código sí se ejecutan
-en el momento.
+Sin ninguna clave configurada, la app arranca en **modo demo**: carga resultados reales que el agente (Gemini) generó
+para 5 historias de ejemplo, sin llamar a ninguna API ni gastar cuota. Puedes revisar los casos, editarlos, ver el
+tiempo estimado y descargar el Excel. Las validaciones en código sí se ejecutan en el momento.
+
+<!-- Pendiente: agregar aquí 2 o 3 capturas de la app en modo demo (carpeta docs/capturas/). -->
+
+## Cómo funciona
+
+```mermaid
+flowchart LR
+    H[Historia de usuario] --> A["Agente QA<br/>IA + plantillas en código"]
+    A --> C["Casos, ambigüedades,<br/>supuestos y tiempo"]
+    C --> V["Validaciones en código<br/>(sin IA)"]
+    V --> R["Revisión humana<br/>en la app"]
+    R --> X["Excel · Gherkin ·<br/>CSV Jira y Xray"]
+    C --> P["Agente de pruebas<br/>escribe pytest"]
+    P --> D["Detector objetivo<br/>con errores sembrados"]
+    D --> I[Informe de defectos]
+    E["Evaluador<br/>15 historias, 173 ítems"] -. mide .-> A
+```
+
+## Estado: qué está medido y qué no
+
+| Área | Estado | Qué se sabe |
+|---|---|---|
+| Casos de prueba | Funciona | 5 resultados reales en la demo. Medición **parcial** (5 historias, 1 corrida): cubre el 95 % de los casos esperados. |
+| Ambigüedades | **Punto débil medido** | 52 % en la misma medición parcial. Hay un experimento diseñado para mejorarlo, **pendiente de ejecutar**. |
+| Evaluador | Construido y calibrado | 15 historias, 173 ítems esperados. Un resultado ajeno puntúa ~16 % (el "piso" de las palabras clave). La medición completa está pendiente por la cuota de la API. |
+| Agente de pruebas | Construido y calibrado | Con suites escritas a mano, el banco detecta 5 de 5, 0 de 5 y 2 de 5 errores sembrados, como debe. **Falta medirlo con el modelo real.** |
+| Tiempos de ejecución | **Provisional** | Rangos de trabajo, todavía sin medir con cronómetro. |
+| Exportación | Excel, Gherkin, CSV Jira y Xray | Los CSV de Jira y Xray **no se probaron contra una instalación real**. |
+| Calidad del código | Más de 260 pruebas y CI en verde | Verificado también en un clon limpio. |
 
 ## Instalación
 
@@ -87,17 +106,16 @@ python qa_agent.py historias/ --proveedor claude          # usar Claude
 python qa_agent.py historias/ --modo completo             # la IA hace todo (línea base)
 ```
 
-### Interfaz web (Fase 2)
+### Interfaz web
 
 ```bash
 streamlit run app.py
 ```
 
-Se abre en el navegador. Pegas o eliges una historia, el agente genera los casos,
-tú los revisas en una tabla editable (editar, descartar con «Incluir», agregar los
-tuyos) y exportas a un Excel con hojas *Resumen*, *Casos*, *Ambigüedades* y
-*Supuestos*. La descarga se habilita solo después de marcar que revisaste los casos.
-Antes de abrirla, configura la clave del proveedor (ver Instalación).
+Se abre en el navegador. Pegas o eliges una historia, el agente genera los casos, tú los revisas en una tabla editable
+(editar, descartar con «Incluir», agregar los tuyos) y exportas a un Excel con hojas *Resumen*, *Casos*,
+*Ambigüedades* y *Supuestos*. La descarga se habilita solo después de marcar que revisaste los casos. Para analizar
+tus propias historias, configura una clave (ver Instalación); sin clave se usa el modo demo.
 
 ### Formatos de exportación
 
@@ -133,6 +151,7 @@ asistente de importación antes de cargar muchos casos.
 | `GEMINI_MODEL` | Cambia el modelo de Gemini (por defecto `gemini-2.5-flash`). |
 | `QA_MODEL` | Cambia el modelo de Claude (por defecto `claude-sonnet-5-5`). |
 | `GEMINI_THINKING` | Tokens máximos de "pensamiento" de Gemini: `0` = ninguno, `1024` = recomendado, sin definir = automático. Bajarlo ahorra tokens (ver bitácora). |
+| `QA_EXTRAS` | Variantes del prompt para experimentos (archivos de `prompts/extras/`). |
 
 ### Tiempo estimado de ejecución
 
@@ -148,7 +167,7 @@ un número exacto aparentaría saber más de lo que sabemos:
 | *plantilla, en lote* | 5 a 10 min (fácil) · 10 a 15 min (media) | validaciones repetidas sobre la misma pantalla: se prepara una vez y se prueban en serie |
 
 **Es una escala provisional, todavía sin medir con cronómetro.** Los rangos de la IA salen de una propuesta de
-trabajo y los de las plantillas son una suposición mía (que ir en lote abarata cada caso). Para calibrarla, mide con
+trabajo y los de las plantillas son una suposición (que ir en lote abarata cada caso). Para calibrarla, mide con
 cronómetro unos 6 casos reales (preparar, ejecutar y documentar) y ajusta `RANGO_POR_COMPLEJIDAD` y
 `RANGO_PLANTILLA`: cambiar esos valores actualiza la interfaz, el Excel y los reportes. Mientras tanto la interfaz y
 el Excel la marcan como provisional.
@@ -166,28 +185,21 @@ cambia tildes por saltos de línea y se repite la llamada automáticamente) y
 **posibles datos inventados** (endpoints, nombres de archivo o cifras que la
 historia no menciona).
 
-## Ejercicios
+## Evaluador: medir si el agente es confiable (Fase 3)
 
-La meta es entender qué cambia el comportamiento del agente. Anota todo en
-`BITACORA.md`.
+`evaluar.py` corre el agente sobre 15 historias (6 web, 6 API y 3 deliberadamente ambiguas), busca en lo que
+generó cada cosa que un buen QA debería detectar (173 ítems con importancia crítica, importante o deseable) y calcula
+un puntaje ponderado. Es código normal, sin IA. Repite cada historia, separa las historias que ya se habían visto al
+diseñar un cambio de las que no, y permite comparar dos mediciones.
 
-1. **Línea base.** Ejecuta las 5 historias y lee los casos como si fueras el QA que los va a ejecutar.
-2. **La historia ambigua.** Revisa `05_reportes_ambigua`: ¿preguntó lo correcto o inventó requisitos?
-3. **Un cambio a la vez.** Modifica una sola cosa del prompt y compara con la línea base.
-4. **Consistencia.** Ejecuta la misma historia 3 veces. ¿Los casos importantes aparecen siempre?
-5. **Modelo.** Compara Gemini y Claude (o dos modelos de un mismo proveedor) en calidad, tiempo y tokens.
-6. **Tus historias.** Agrega 2 o 3 historias reales. Son las que más enseñan.
-7. **El esquema.** Agrega un campo al esquema (por ejemplo `"automatizable": boolean`).
-
-Plantilla de bitácora:
-
-```markdown
-## Experimento N - fecha
-- Cambio: (qué modifiqué)
-- Hipótesis: (qué espero que pase)
-- Resultado: (qué pasó, con números si se puede: casos, tokens, avisos)
-- Conclusión: (lo mantengo o lo revierto, y por qué)
+```bash
+python evaluar.py --dry-run                              # valida el conjunto, sin gastar
+python evaluar.py --etiqueta base -n 3 --no-vistas       # medición con 3 repeticiones de las historias no vistas
+python evaluar.py --comparar <carpeta_A> <carpeta_B>     # "antes vs ahora"
 ```
+
+Método, límites y el plan para repartir una medición en varios días con la capa gratuita (20 solicitudes por día)
+están en [`evaluacion/README.md`](evaluacion/README.md).
 
 ## Agente de pruebas: de los casos al código y a los defectos (Fases 4 y 5, versión mínima)
 
@@ -233,9 +245,10 @@ pytest -q
 ```
 
 Cubren las plantillas, las validaciones (incluida la regla de datos inventados), los reintentos y la
-cuota diaria de Gemini, la exportación a Excel, el evaluador completo (puntaje, reanudar, re-puntuar,
-comparar) y la interfaz de Streamlit. Se comprobó con pruebas de mutación (romper el código a propósito)
-que las pruebas detectan los fallos.
+cuota diaria de Gemini, la exportación a Excel, Gherkin, Jira y Xray, el evaluador completo (puntaje, reanudar,
+re-puntuar, comparar), la interfaz de Streamlit en modo normal y en modo demo, y el agente de pruebas con su banco de
+errores sembrados. Se comprobó con pruebas de mutación (romper el código a propósito) que las pruebas detectan los
+fallos, y existe una prueba que falla si algún archivo necesario queda oculto por el `.gitignore`.
 
 ## Límites y privacidad
 
@@ -268,10 +281,61 @@ que las pruebas detectan los fallos.
 - Las claves viven en variables de entorno o en `.env`, que no se sube. Los resultados (`resultados/`,
   `evaluacion/resultados/`) tampoco. Los archivos de `demo/` son salidas sobre historias ficticias.
 
-## Fases
+## Estructura
+
+```
+JohanQA/
+├── prompts/
+│   ├── qa_system_prompt.md      ← el "cerebro": aquí entrenas al agente
+│   ├── modo_hibrido.md          ← reglas extra del modo híbrido
+│   ├── generador_pruebas.md     ← prompt del agente de pruebas
+│   ├── informe_defectos.md      ← prompt del informe de defectos
+│   └── extras/                  ← variantes de prompt para experimentos
+├── historias/                   ← historias de ejemplo (agrega las tuyas)
+├── demo/                        ← resultados reales guardados para probar sin clave
+├── evaluacion/                  ← 15 historias, lo esperado de cada una y reportes de medición
+├── demo_bugs/                   ← API de transferencias con 5 errores sembrados y su contrato OpenAPI
+├── tests/                       ← pruebas automáticas (pytest)
+├── resultados/                  ← cada ejecución crea una carpeta (no se sube a git)
+├── qa_agent.py                  ← el agente: prompt, salida estructurada, reintentos, validaciones
+├── plantillas.py                ← casos genéricos y escala de tiempos, en código (sin IA)
+├── evaluar.py                   ← el evaluador con puntaje (Fase 3)
+├── agente_pruebas.py            ← escribe, ejecuta y evalúa pruebas pytest (Fases 4 y 5)
+├── app.py                       ← interfaz web (Streamlit)
+├── demo.py                      ← carga de la demo
+├── exportar.py                  ← exportación a Excel con formato
+├── exportar_formatos.py         ← exportación a Gherkin y CSV para Jira y Xray
+├── BITACORA.md                  ← experimentos y aprendizajes
+├── .env.example                 ← plantilla para tus claves
+└── LICENSE
+```
+
+## Estado de las fases
 
 - **Fase 1 (lista):** el cerebro: prompt, salida estructurada, validaciones y modo híbrido.
-- **Fase 2 (lista):** interfaz con Streamlit y exportación a Excel con formato.
-- **Fase 3:** conjunto de evaluación con puntaje automático (el "entrenamiento" real).
-- **Fase 4–5:** el agente genera pruebas en pytest (API) y Playwright (web), las
-  ejecuta y redacta los reportes de bugs.
+- **Fase 2 (lista):** interfaz con Streamlit, exportación a Excel con formato y a Gherkin, Jira y Xray.
+- **Fase 3 (construida, medición completa pendiente):** conjunto de evaluación y evaluador con puntaje.
+- **Fases 4 y 5 (versión mínima construida, medición con el modelo real pendiente):** el agente genera pruebas pytest
+  para APIs, las ejecuta y redacta un informe de defectos. Playwright (web) está por hacer.
+
+## Aprender con este proyecto
+
+La meta es entender qué cambia el comportamiento del agente. Anota todo en `BITACORA.md`.
+
+1. **Línea base.** Ejecuta las 5 historias y lee los casos como si fueras el QA que los va a ejecutar.
+2. **La historia ambigua.** Revisa `05_reportes_ambigua`: ¿preguntó lo correcto o inventó requisitos?
+3. **Un cambio a la vez.** Modifica una sola cosa del prompt y compara con la línea base.
+4. **Consistencia.** Ejecuta la misma historia 3 veces. ¿Los casos importantes aparecen siempre?
+5. **Modelo.** Compara Gemini y Claude (o dos modelos de un mismo proveedor) en calidad, tiempo y tokens.
+6. **Tus historias.** Agrega 2 o 3 historias reales. Son las que más enseñan.
+7. **El esquema.** Agrega un campo al esquema (por ejemplo `"automatizable": boolean`).
+
+Plantilla de bitácora:
+
+```markdown
+## Experimento N - fecha
+- Cambio: (qué modifiqué)
+- Hipótesis: (qué espero que pase)
+- Resultado: (qué pasó, con números si se puede: casos, tokens, avisos)
+- Conclusión: (lo mantengo o lo revierto, y por qué)
+```
