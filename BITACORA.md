@@ -1,0 +1,74 @@
+# Bitácora · Agente QA
+
+Modelo de las pruebas: `gemini-2.5-flash` (capa gratuita). Fecha de los experimentos: 2026-12-01.
+Los tokens de "salida" de Gemini incluyen su pensamiento interno. Casi todo el gasto está ahí.
+
+> Muestras pequeñas (1 a 2 corridas por configuración) y el modelo varía bastante entre
+> corridas: los números son orientativos, no definitivos.
+
+---
+
+## Experimento 1 · Línea base (modo completo, historia 01)
+- **Cambio:** ninguno. La IA genera todos los casos.
+- **Resultado:** 3 corridas de la misma historia dieron **12, 20 y 13 casos** y **4.708, 7.125 y 4.909** tokens de salida.
+- **Hallazgos al leerlos como QA:**
+  - Resultados esperados ambiguos ("podría", "ej.", "o"): no se pueden dar por pasados o fallados.
+  - Inventa requisitos aunque el prompt lo prohíbe (texto del mensaje de bloqueo, reinicio del contador).
+  - Mezcla capas (códigos HTTP en una historia web).
+  - Ignora las reglas web del prompt: doble clic, botón atrás, móvil, teclado.
+  - Falta el límite clave: 4 intentos no bloquean, 5 sí.
+  - `validar()` no detecta "podría" ni "o" (solo busca "funciona correctamente").
+- **Conclusión:** punto de partida. La inconsistencia entre corridas es justo lo que la Fase 3 debe medir.
+
+## Experimento 2 · Modo completo vs híbrido (historia 01)
+- **Cambio:** modo híbrido: la IA declara los campos y escribe solo los casos específicos; `plantillas.py` genera los genéricos por campo.
+- **Hipótesis:** menos casos escritos por la IA, menos tokens.
+- **Resultado:** completo 13 casos / 4.909 tokens; híbrido 21 casos (10 de plantilla) / 5.695 tokens (entrada +41%).
+- **Conclusión:** **la hipótesis de ahorro NO se confirmó.** El gasto está en el pensamiento de Gemini, no en escribir los casos. En cambio la **cobertura mejoró**: apareció el caso de 4 contra 5 intentos, doble clic, XSS y SQL.
+
+## Experimento 3 · Presupuesto de pensamiento (`GEMINI_THINKING`, híbrido)
+- **Cambio:** limitar el pensamiento de Gemini.
+- **Resultado:** tokens de salida promedio: automático 5.695 (1 corrida), 1024 → 3.819 (**-33%**), 0 → 2.868 (**-50%**).
+- **Calidad:** el límite 4/5, el bloqueo, el desbloqueo y el enlace "Olvidé" se mantuvieron. Se perdieron casos web genéricos (doble clic solo apareció con pensamiento automático; botón atrás en 1 de 4).
+- **Defecto detectado:** con pensamiento 0, en **1 de 4 corridas** Gemini cambió tildes y ñ por saltos de línea en 30 de 31 campos (texto ilegible).
+- **Conclusión:** ahorro real y probable. Se usa 1024 como punto seguro. Falta probar un presupuesto pequeño (ej. 256).
+
+## Experimento 4 · Plantillas de usabilidad web y texto dañado
+- **Cambio:** 5 plantillas web fijas (doble clic, atrás, recargar, teclado, móvil) cuando la historia es web. Regla de código que detecta texto dañado y repite la llamada (hasta 3 veces).
+- **Resultado:** 15 casos de plantilla por historia web (10 de campos + 5 web), cobertura web ahora determinista. La detección se probó con el archivo dañado real y respuestas simuladas.
+- **Conclusión:** mantener. Principio confirmado: lo repetitivo va en código, no en IA.
+
+## Experimento 5 · Línea base híbrida (5 historias, pensamiento 1024) y la historia ambigua
+- **Resultado inicial:**
+
+| Historia | Casos | De plantilla | Tokens salida |
+|---|---|---|---|
+| 01 login web | 24 | 15 | 3.786 |
+| 02 crear producto API | 27 | 18 | 3.310 |
+| 03 transferencia API | 29 | 18 | 5.007 |
+| 04 búsqueda web | 41 | 25 | 5.373 |
+| 05 reportes (ambigua) | **48** | **41** | 4.359 |
+
+- **Falla encontrada:** la 05 no define ningún campo, pero la IA **inventó 8 campos** (duplicados en API y web) y las plantillas generaron 41 casos sobre ellos. En una historia ambigua se debía producir pocas pruebas y muchas preguntas.
+- **Corrección:** (1) el esquema pide `explicito: true/false` por campo y solo los explícitos reciben plantillas; (2) se eliminan campos duplicados ("Fecha de Inicio" = "fecha_inicio"); (3) el prompt pide no rellenar historias vagas.
+- **Resultado tras corregir (historia 05):** **13 casos** (5 de plantilla, 8 de IA), 9 ambigüedades relevantes (tipos de reporte, formatos, qué es "rápida", ¿web o API?), 4.010 tokens. Pasó de 48 a 13.
+- **Pendiente:** la IA todavía **inventa datos concretos** en 8 casos: endpoint `/api/reports/sales`, nombre de archivo `Reporte_Ventas_[fecha].pdf`, "1000 registros", umbral "5 segundos". El prompt reduce el problema pero no lo elimina.
+- **Conclusión:** mantener. Un prompt no basta: hace falta una regla de código que detecte datos inventados (ver siguientes pasos).
+
+---
+
+## Aprendizajes
+1. **Medir antes de creer.** Mi hipótesis de ahorro era razonable y falsa. Solo el experimento la desmintió.
+2. **Dónde está el costo.** En Gemini 2.5 son los tokens de pensamiento; entender eso cambió la estrategia de optimización.
+3. **Híbrido = código para lo repetitivo, IA para lo que exige criterio.** Pero el código amplifica los errores de la IA: campos inventados se convirtieron en 41 casos falsos.
+4. **Los modelos fallan de formas nuevas** (tildes como saltos de línea) y hay que validarlo con código, no con confianza.
+5. **La variabilidad es alta**: una corrida no basta para decidir. Esto motiva el evaluador de la Fase 3.
+
+## Siguientes pasos
+- [ ] Regla de código en `validar()`: avisar si un caso contiene endpoints, nombres de archivo o cifras que no aparecen en la historia (datos inventados).
+- [ ] Probar presupuesto de pensamiento 256.
+- [ ] Repetir la línea base 3 veces por historia y comparar con modo completo en las 5 historias.
+- [ ] Comparar con Claude (`--proveedor claude`) y con un modelo más barato.
+- [ ] Agregar 2 o 3 historias reales propias.
+- [ ] Fase 2: interfaz (Streamlit) y exportación a Excel.
+- [ ] Fase 3: conjunto de 15 a 20 historias con lista de lo que un buen QA debe detectar, y evaluador con puntaje.
