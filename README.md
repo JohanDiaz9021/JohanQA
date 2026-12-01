@@ -1,5 +1,7 @@
 # Agente QA
 
+![Pruebas](https://github.com/JohanDiaz9021/JohanQA/actions/workflows/pruebas.yml/badge.svg)
+
 Recibe una historia de usuario y genera casos de prueba (API y web) con
 ambigüedades, supuestos y prioridades. Los resultados salen en JSON y en CSV
 (se abre directo en Excel). La IA propone y una persona revisa y decide.
@@ -130,6 +132,21 @@ Plantilla de bitácora:
 - Resultado: (qué pasó, con números si se puede: casos, tokens, avisos)
 - Conclusión: (lo mantengo o lo revierto, y por qué)
 ```
+
+## Pruebas automáticas
+
+El proyecto se prueba a sí mismo: 111 pruebas con `pytest` que **no llaman a ninguna API** (el agente se
+simula) y que corren solas en GitHub Actions en cada push.
+
+```bash
+pip install -r requirements-dev.txt
+pytest -q
+```
+
+Cubren las plantillas, las validaciones (incluida la regla de datos inventados), los reintentos y la
+cuota diaria de Gemini, la exportación a Excel, el evaluador completo (puntaje, reanudar, re-puntuar,
+comparar) y la interfaz de Streamlit. Se comprobó con pruebas de mutación (romper el código a propósito)
+que las pruebas detectan los fallos.
 
 ## Fases
 

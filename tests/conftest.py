@@ -1,0 +1,29 @@
+"""Configuración común: las pruebas nunca llaman a una API real."""
+
+import os
+import sys
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ))
+
+os.environ["GEMINI_API_KEY"] = "clave-falsa-solo-para-pruebas"
+os.environ.pop("GEMINI_THINKING", None)
+
+import pytest  # noqa: E402
+
+
+def hacer_caso(id="CP-001", tipo="happy_path", **extra) -> dict:
+    """Un caso de prueba válido; los campos se sobrescriben con `extra`."""
+    caso = {"id": id, "titulo": "Caso de ejemplo", "tipo": tipo, "capa": "web", "prioridad": "alta",
+            "precondiciones": "", "pasos": ["Hacer algo"], "datos_prueba": "", "resultado_esperado": "Se ve el mensaje X",
+            "criterio_relacionado": "1", "complejidad": "facil", "tiempo_estimado_min": 15, "origen": "ia"}
+    caso.update(extra)
+    return caso
+
+
+@pytest.fixture
+def resultado_basico() -> dict:
+    return {"resumen": "Resumen", "capa": "web", "ambiguedades": [{"pregunta": "¿Qué pasa si...?", "impacto": "Riesgo"}],
+            "supuestos": ["Supuesto 1"], "campos": [],
+            "casos": [hacer_caso("CP-001", "happy_path"), hacer_caso("CP-002", "negativo")]}
