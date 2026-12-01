@@ -54,13 +54,39 @@ def test_cada_tipo_de_campo_recibe_sus_plantillas(tipo, esperado):
 def test_todas_las_plantillas_tienen_complejidad_y_tiempo_valido():
     claves = [p[0] for p in P.PLANTILLAS] + [p[0] for p in P.PLANTILLAS_WEB]
     assert not [k for k in claves if k not in P.COMPLEJIDAD]
-    assert set(P.COMPLEJIDAD.values()) <= set(P.TIEMPO_POR_COMPLEJIDAD)
+    assert set(P.COMPLEJIDAD.values()) <= set(P.RANGO_POR_COMPLEJIDAD) and set(P.COMPLEJIDAD.values()) <= set(P.RANGO_PLANTILLA)
 
 
-def test_los_tiempos_siguen_la_escala_acordada():
-    assert P.TIEMPO_POR_COMPLEJIDAD == {"facil": 15, "media": 30, "compleja": 60}
+def test_la_escala_provisional_es_la_acordada():
+    assert P.RANGO_POR_COMPLEJIDAD == {"facil": (15, 20), "media": (35, 40), "compleja": (60, 60)}
+    assert P.RANGO_PLANTILLA == {"facil": (5, 10), "media": (10, 15), "compleja": (20, 30)}
+    assert P.ESCALA_PROVISIONAL is True                                 # sigue siendo una escala sin medir con cronómetro
+
+
+def test_cada_caso_de_plantilla_lleva_su_rango_y_su_punto_medio():
     for caso in P.expandir_campos([campo("clave", "password"), campo("precio", "numero", "api")], "ambas"):
-        assert caso["tiempo_estimado_min"] == P.TIEMPO_POR_COMPLEJIDAD[caso["complejidad"]]
+        minimo, maximo = P.RANGO_PLANTILLA[caso["complejidad"]]
+        assert (caso["tiempo_min"], caso["tiempo_max"]) == (minimo, maximo)
+        assert caso["tiempo_estimado_min"] == (minimo + maximo + 1) // 2
+
+
+def test_un_caso_de_plantilla_nunca_cuesta_mas_que_uno_equivalente_de_la_ia():
+    """Las plantillas van en lote sobre la misma pantalla: su máximo no puede pasar del mínimo de la IA del mismo nivel."""
+    for nivel in ("facil", "media"):
+        assert P.RANGO_PLANTILLA[nivel][1] <= P.RANGO_POR_COMPLEJIDAD[nivel][0]
+
+
+@pytest.mark.parametrize("caso, esperado", [
+    ({"origen": "ia", "complejidad": "facil"}, {"tiempo_min": 15, "tiempo_max": 20, "tiempo_estimado_min": 18}),
+    ({"origen": "ia", "complejidad": "media"}, {"tiempo_min": 35, "tiempo_max": 40, "tiempo_estimado_min": 38}),
+    ({"origen": "ia", "complejidad": "compleja"}, {"tiempo_min": 60, "tiempo_max": 60, "tiempo_estimado_min": 60}),
+    ({"origen": "plantilla", "complejidad": "facil"}, {"tiempo_min": 5, "tiempo_max": 10, "tiempo_estimado_min": 8}),
+    ({"origen": "manual", "complejidad": "media"}, {"tiempo_min": 35, "tiempo_max": 40, "tiempo_estimado_min": 38}),   # lo escrito a mano usa la escala normal
+    ({"origen": "ia", "complejidad": "rara"}, {}),
+    ({"origen": "ia"}, {}),
+])
+def test_tiempos_de_caso(caso, esperado):
+    assert P.tiempos_de_caso(caso) == esperado
 
 
 def test_los_resultados_esperados_no_inventan_requisitos():

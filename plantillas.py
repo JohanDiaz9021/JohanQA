@@ -13,9 +13,26 @@ SIN_5XX_WEB = "La pantalla no se rompe ni muestra un error técnico"
 SIN_5XX_API = "La API no responde 5xx"
 VER_SPEC = "si la historia no define esta regla, registrarlo como ambigüedad"
 
-# Complejidad de ejecución manual de cada caso de plantilla y minutos que se asignan a cada nivel.
-# Fácil: una validación simple. Media: varios pasos o verificaciones. Compleja: seguridad, concurrencia o esperas.
-TIEMPO_POR_COMPLEJIDAD = {"facil": 15, "media": 30, "compleja": 60}
+# Escala de tiempo de ejecución manual, en minutos (mínimo, máximo) por nivel de complejidad.
+#   Fácil: una validación simple. Media: varios pasos o verificaciones. Compleja: seguridad, concurrencia o esperas.
+# PROVISIONAL: son valores de trabajo, todavía sin medir con cronómetro. Cambiarlos aquí cambia todo el sistema.
+ESCALA_PROVISIONAL = True
+RANGO_POR_COMPLEJIDAD = {"facil": (15, 20), "media": (35, 40), "compleja": (60, 60)}
+# Los casos de plantilla son validaciones repetidas sobre la misma pantalla: se prepara una vez y se prueban en lote,
+# así que cuestan menos que un caso equivalente escrito por la IA (suposición a confirmar con el cronómetro).
+RANGO_PLANTILLA = {"facil": (5, 10), "media": (10, 15), "compleja": (20, 30)}
+
+
+def tiempos_de_caso(caso: dict) -> dict:
+    """{'tiempo_min': 15, 'tiempo_max': 20, 'tiempo_estimado_min': 18}, o {} si el caso no tiene una complejidad válida."""
+    tabla = RANGO_PLANTILLA if caso.get("origen") == "plantilla" else RANGO_POR_COMPLEJIDAD
+    rango = tabla.get(caso.get("complejidad"))
+    if rango is None:
+        return {}
+    minimo, maximo = rango
+    return {"tiempo_min": minimo, "tiempo_max": maximo, "tiempo_estimado_min": (minimo + maximo + 1) // 2}
+
+
 COMPLEJIDAD = {
     "vacio": "facil", "espacios": "facil", "muy_largo": "facil", "unicode": "facil", "xss": "media", "sqli": "media",
     "email_formato": "facil", "num_cero": "facil", "num_negativo": "facil", "num_texto": "facil", "num_enorme": "facil",
@@ -168,7 +185,6 @@ def expandir_campos(campos: list[dict], capa_historia: str = "") -> list[dict]:
                 "resultado_esperado": esperado.format(sin5xx=sin5xx),
                 "criterio_relacionado": "Ninguno (plantilla estándar)",
                 "complejidad": COMPLEJIDAD[clave],
-                "tiempo_estimado_min": TIEMPO_POR_COMPLEJIDAD[COMPLEJIDAD[clave]],
                 "origen": "plantilla",
             })
     if capa_historia in ("web", "ambas"):
@@ -186,9 +202,9 @@ def expandir_campos(campos: list[dict], capa_historia: str = "") -> list[dict]:
                 "resultado_esperado": esperado,
                 "criterio_relacionado": "Ninguno (plantilla estándar)",
                 "complejidad": COMPLEJIDAD[clave],
-                "tiempo_estimado_min": TIEMPO_POR_COMPLEJIDAD[COMPLEJIDAD[clave]],
                 "origen": "plantilla",
             })
     for i, caso in enumerate(casos, 1):
         caso["id"] = f"CG-{i:03d}"
+        caso.update(tiempos_de_caso(caso))
     return casos

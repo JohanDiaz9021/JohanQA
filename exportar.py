@@ -9,7 +9,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from qa_agent import minutos_a_texto, tiempo_total
+from qa_agent import descripcion_de_escala, rango_a_texto, rango_de_caso, rango_total
 
 COLUMNAS_CASOS = [
     # (clave, encabezado, ancho)
@@ -24,7 +24,8 @@ COLUMNAS_CASOS = [
     ("resultado_esperado", "Resultado esperado", 48),
     ("criterio_relacionado", "Criterio relacionado", 28),
     ("complejidad", "Complejidad", 13),
-    ("tiempo_estimado_min", "Tiempo (min)", 12),
+    ("tiempo_min", "Tiempo mín (min)", 13),
+    ("tiempo_max", "Tiempo máx (min)", 13),
     ("origen", "Origen", 11),
 ]
 
@@ -65,16 +66,16 @@ def a_excel(resultado: dict, casos: list[dict], nombre_historia: str = "") -> by
     h.column_dimensions["A"].width = 26
     h.column_dimensions["B"].width = 90
     por_prioridad = {p: sum(1 for c in casos if c.get("prioridad") == p) for p in ("alta", "media", "baja")}
-    total_min = tiempo_total(casos)
+    t_min, t_max = rango_total(casos)
     filas = [
         ("Historia", nombre_historia or "(sin nombre)"),
         ("Generado", datetime.now().strftime("%Y-%m-%d %H:%M")),
         ("Resumen del agente", resultado.get("resumen", "")),
         ("Capa", resultado.get("capa", "")),
         ("Casos incluidos", len(casos)),
-        ("Tiempo estimado de ejecución", f"{minutos_a_texto(total_min)} ({total_min} min), ejecución manual por una persona. "
-                                         "Escala: fácil 15 min, media 30 min, compleja 60 min por caso"),
-        (f"Con margen del {round(MARGEN_REPORTE * 100)} %", f"{minutos_a_texto(total_min * (1 + MARGEN_REPORTE))}: "
+        ("Tiempo estimado de ejecución", f"{rango_a_texto((t_min, t_max))} ({t_min}–{t_max} min) de ejecución manual por una persona. "
+                                         f"Escala: {descripcion_de_escala()}"),
+        (f"Con margen del {round(MARGEN_REPORTE * 100)} %", f"{rango_a_texto((t_min * (1 + MARGEN_REPORTE), t_max * (1 + MARGEN_REPORTE)))}: "
          "supuesto para reportar defectos y repetir pruebas fallidas; ajústalo según tu equipo"),
         ("  prioridad alta", por_prioridad["alta"]),
         ("  prioridad media", por_prioridad["media"]),
@@ -96,8 +97,9 @@ def a_excel(resultado: dict, casos: list[dict], nombre_historia: str = "") -> by
             valor = caso.get(clave, "")
             if clave == "pasos":
                 valor = _texto_pasos(valor)
-            elif clave == "tiempo_estimado_min":
-                valor = int(valor) if str(valor).strip().isdigit() else None
+            elif clave in ("tiempo_min", "tiempo_max"):
+                rango = rango_de_caso(caso)
+                valor = rango[0 if clave == "tiempo_min" else 1] or None
             celda = h.cell(row=r, column=c, value=valor)
             celda.alignment = Alignment(wrap_text=True, vertical="top")
             celda.border = BORDE
@@ -107,14 +109,15 @@ def a_excel(resultado: dict, casos: list[dict], nombre_historia: str = "") -> by
             h.cell(row=r, column=col).fill = PatternFill("solid", fgColor=COLOR_PRIORIDAD[prioridad])
     h.auto_filter.ref = f"A1:{get_column_letter(len(COLUMNAS_CASOS))}{max(len(casos) + 1, 2)}"
     if casos:  # fila de total con fórmula: se recalcula si editas los tiempos en Excel
-        col_t = [k for k, _, _ in COLUMNAS_CASOS].index("tiempo_estimado_min") + 1
-        letra = get_column_letter(col_t)
         fila_total = len(casos) + 2
-        etiqueta = h.cell(row=fila_total, column=col_t - 1, value="TOTAL (min)")
+        col_min = [k for k, _, _ in COLUMNAS_CASOS].index("tiempo_min") + 1
+        etiqueta = h.cell(row=fila_total, column=col_min - 1, value="TOTAL (min)")
         etiqueta.font = Font(bold=True)
         etiqueta.alignment = Alignment(horizontal="right")
-        suma = h.cell(row=fila_total, column=col_t, value=f"=SUM({letra}2:{letra}{len(casos) + 1})")
-        suma.font = Font(bold=True)
+        for columna in (col_min, col_min + 1):
+            letra = get_column_letter(columna)
+            suma = h.cell(row=fila_total, column=columna, value=f"=SUM({letra}2:{letra}{len(casos) + 1})")
+            suma.font = Font(bold=True)
 
     # --- Ambigüedades ---
     h = libro.create_sheet("Ambigüedades")

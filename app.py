@@ -26,7 +26,7 @@ NUEVA = "Pegar una historia nueva"
 COLOR_PRIORIDAD = {"alta": "red", "media": "orange", "baja": "green"}
 COLUMNAS = [
     "incluir", "id", "titulo", "tipo", "capa", "prioridad", "precondiciones",
-    "pasos", "datos_prueba", "resultado_esperado", "criterio_relacionado", "complejidad", "tiempo_estimado_min", "origen",
+    "pasos", "datos_prueba", "resultado_esperado", "criterio_relacionado", "complejidad", "origen",
 ]
 
 st.set_page_config(page_title="Agente QA", page_icon=":material/science:", layout="wide")
@@ -44,9 +44,7 @@ def casos_a_tabla(casos: list[dict]) -> pd.DataFrame:
         fila["pasos"] = "\n".join(c.get("pasos", []))
         fila["incluir"] = True
         filas.append(fila)
-    tabla = pd.DataFrame(filas, columns=COLUMNAS)
-    tabla["tiempo_estimado_min"] = pd.to_numeric(tabla["tiempo_estimado_min"], errors="coerce")  # casos antiguos: vacío
-    return tabla
+    return pd.DataFrame(filas, columns=COLUMNAS)
 
 
 def tabla_a_casos(tabla: pd.DataFrame, solo_incluidos: bool = True) -> list[dict]:
@@ -57,10 +55,10 @@ def tabla_a_casos(tabla: pd.DataFrame, solo_incluidos: bool = True) -> list[dict
             continue
         caso = {k: fila[k] for k in COLUMNAS if k != "incluir"}
         caso["pasos"] = [p.strip() for p in str(fila["pasos"]).splitlines() if p.strip()]
-        # La complejidad es lo que se edita; los minutos salen de la tabla fija (15 / 30 / 60)
-        caso["tiempo_estimado_min"] = q.TIEMPO_POR_COMPLEJIDAD.get(str(fila["complejidad"]), 0)
         if not str(caso["origen"]).strip():
             caso["origen"] = "manual"  # fila agregada por la persona
+        # La complejidad es lo que se edita; los tiempos salen de la escala vigente (plantillas.py)
+        caso.update({"tiempo_min": 0, "tiempo_max": 0, "tiempo_estimado_min": 0, **q.tiempos_de_caso(caso)})
         casos.append(caso)
     return casos
 
@@ -166,8 +164,9 @@ if resultado:
     c1.metric("Casos propuestos", len(casos_ia))
     c2.metric("De plantilla (sin IA)", n_plantilla)
     c3.metric("Ambigüedades", len(resultado.get("ambiguedades", [])))
-    c4.metric("Tiempo estimado", q.minutos_a_texto(q.tiempo_total(casos_ia)) if q.tiempo_total(casos_ia) else "—",
-              help="Ejecución manual de todos los casos propuestos por una persona.")
+    rango_ia = q.rango_total(casos_ia)
+    c4.metric("Tiempo estimado", q.rango_a_texto(rango_ia) if rango_ia[1] else "—",
+              help="Ejecución manual de todos los casos propuestos por una persona, como rango. " + q.descripcion_de_escala() + ".")
     c5.metric("Tokens salida", f"{uso.get('salida', 0):,}".replace(",", "."))
 
     for aviso in st.session_state.get("avisos", []):
@@ -209,19 +208,20 @@ if resultado:
             "resultado_esperado": st.column_config.TextColumn("Resultado esperado", width="large"),
             "criterio_relacionado": st.column_config.TextColumn("Criterio"),
             "complejidad": st.column_config.SelectboxColumn(
-                "Complejidad", options=list(q.TIEMPO_POR_COMPLEJIDAD), width="medium", default="media",
-                help="Fácil = 15 min · Media = 30 min · Compleja = 60 min (ejecución manual de una persona).",
+                "Complejidad", options=list(q.RANGO_POR_COMPLEJIDAD), width="medium", default="media",
+                help="Escala de ejecución manual de una persona: " + q.descripcion_de_escala() + ".",
             ),
-            "tiempo_estimado_min": None,  # oculta: se calcula a partir de la complejidad
             "origen": st.column_config.TextColumn("Origen", disabled=True, width="small"),
         },
     )
     casos_revisados = tabla_a_casos(editado)
-    minutos = q.tiempo_total(casos_revisados)
+    rango_revisado = q.rango_total(casos_revisados)
     st.write(
         f"**{len(casos_revisados)}** casos incluidos de {len(editado)}"
-        + (f" · **tiempo estimado de ejecución: {q.minutos_a_texto(minutos)}**" if minutos else "")
+        + (f" · **tiempo estimado de ejecución: {q.rango_a_texto(rango_revisado)}**" if rango_revisado[1] else "")
     )
+    if rango_revisado[1] and q.ESCALA_PROVISIONAL:
+        st.caption("Escala provisional, todavía sin medir con cronómetro: pasa el cursor sobre «Complejidad» para ver los valores.")
 
     # ---------------------------------------------------------------- caso completo
     st.subheader("Ver un caso completo")
@@ -242,8 +242,8 @@ if resultado:
                     st.badge(f"prioridad {caso['prioridad']}", color=COLOR_PRIORIDAD.get(str(caso["prioridad"]), "gray"))
                 if caso["capa"]:
                     st.badge(str(caso["capa"]), color="gray")
-                if caso["tiempo_estimado_min"]:
-                    st.badge(f"{caso['complejidad'] or 'sin clasificar'} · {caso['tiempo_estimado_min']} min",
+                if caso["tiempo_max"]:
+                    st.badge(f"{caso['complejidad'] or 'sin clasificar'} · {q.rango_a_texto((caso['tiempo_min'], caso['tiempo_max']))}",
                              icon=":material/schedule:", color="gray")
                 st.badge("plantilla" if caso["origen"] == "plantilla" else str(caso["origen"] or "manual"), color="violet")
             st.markdown("**Precondiciones**")

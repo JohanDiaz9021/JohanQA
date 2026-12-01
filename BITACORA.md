@@ -62,6 +62,21 @@ Los tokens de "salida" de Gemini incluyen su pensamiento interno. Casi todo el g
 - **Límites conocidos:** solo detecta tres tipos de dato (rutas, archivos, cifras con unidad). No detecta otros inventos, como nombres de roles o textos de mensajes. Es un aviso para revisión humana, no un bloqueo.
 - **Conclusión:** mantener. El prompt reduce los datos inventados y el código los hace visibles: dos capas. Es la semilla del evaluador de la Fase 3.
 
+## Cambio · Tiempos como rango y plantillas más baratas (escala PROVISIONAL, pendiente de medir con cronómetro)
+- **Por qué:** con la escala de 15, 30 y 60 minutos, las 5 historias de la demo sumaban 40 horas de ejecución manual
+  (11 h 15 min el registro de usuario). Subir los minutos por nivel, como se propuso (fácil 15 a 20, media 35 a 40),
+  habría llevado el total a unas 48 horas: el problema no eran los minutos por caso sino su cantidad, porque en el
+  registro de usuario 24 de 33 casos eran plantillas triviales sobre la misma pantalla y cobraban 15 minutos cada una.
+- **Cambio:** (1) el tiempo es un rango, no un número, y el total se muestra como "entre X y Y"; (2) escala de trabajo
+  fácil 15 a 20, media 35 a 40, compleja 60; (3) los casos de plantilla cuestan 5 a 10 (fácil) y 10 a 15 (media) porque van
+  en lote sobre la misma pantalla. Todo vive en `plantillas.py` y se marca como provisional en la interfaz y en el Excel.
+- **Efecto sobre los mismos datos:** las 5 historias pasaron de 40 h a entre 24 h 20 min y 33 h 45 min; el registro de
+  usuario, de 11 h 15 min a entre 6 h 15 min y 9 h.
+- **Qué NO está validado:** ni los rangos de la IA ni la suposición de las plantillas se han medido. La decisión de
+  usar rangos y plantillas más baratas la tomó el autor del proyecto y la suposición del descuento por lote es mía.
+- **Siguiente paso:** cronometrar unos 6 casos reales (2 fáciles, 2 medios, 1 complejo y un lote de 4 validaciones del
+  mismo campo), anotar los tiempos aquí y ajustar los rangos con esos datos.
+
 ## Cambio · Tiempo estimado por caso (pendiente de medir con el modelo real)
 - **Cambio:** cada caso lleva `complejidad` (fácil, media o compleja). La IA solo clasifica y el código asigna los
   minutos con una tabla fija: 15, 30 y 60. Las plantillas llevan su nivel en código. El total se muestra en la

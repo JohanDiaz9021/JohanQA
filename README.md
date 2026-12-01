@@ -136,20 +136,27 @@ asistente de importación antes de cargar muchos casos.
 
 ### Tiempo estimado de ejecución
 
-Cada caso se clasifica en **complejidad** y el código convierte el nivel en minutos con una tabla fija
-(`TIEMPO_POR_COMPLEJIDAD` en `plantillas.py`):
+Cada caso se clasifica en **complejidad** y el código convierte el nivel en un **rango de minutos** con una escala
+(`RANGO_POR_COMPLEJIDAD` en `plantillas.py`). El total se muestra como rango ("entre 6 h 15 min y 9 h"), porque
+un número exacto aparentaría saber más de lo que sabemos:
 
-| Complejidad | Tiempo | Ejemplo |
+| Complejidad | Rango | Ejemplo |
 |---|---|---|
-| fácil | 15 min | una validación simple: un campo, un mensaje, una respuesta |
-| media | 30 min | flujo de varios pasos, varias precondiciones o verificaciones |
+| fácil | 15 a 20 min | una validación simple: un campo, un mensaje, una respuesta |
+| media | 35 a 40 min | flujo de varios pasos, varias precondiciones o verificaciones |
 | compleja | 60 min | seguridad, concurrencia, integración o esperas largas |
+| *plantilla, en lote* | 5 a 10 min (fácil) · 10 a 15 min (media) | validaciones repetidas sobre la misma pantalla: se prepara una vez y se prueban en serie |
 
-La IA solo clasifica (no inventa minutos) y los casos de plantilla llevan su nivel fijo en código. En la
-interfaz la complejidad se edita en la tabla y el total se recalcula en vivo; el Excel incluye las
-columnas de complejidad y tiempo, un total con fórmula y, en el resumen, el tiempo total más un margen
-sugerido del 25 % (supuesto ajustable en `exportar.py`) para reportar defectos y repetir pruebas.
-Es una estimación para planificar, no una medición.
+**Es una escala provisional, todavía sin medir con cronómetro.** Los rangos de la IA salen de una propuesta de
+trabajo y los de las plantillas son una suposición mía (que ir en lote abarata cada caso). Para calibrarla, mide con
+cronómetro unos 6 casos reales (preparar, ejecutar y documentar) y ajusta `RANGO_POR_COMPLEJIDAD` y
+`RANGO_PLANTILLA`: cambiar esos valores actualiza la interfaz, el Excel y los reportes. Mientras tanto la interfaz y
+el Excel la marcan como provisional.
+
+La IA solo clasifica (no inventa minutos). En la interfaz la complejidad se edita en la tabla y el total se
+recalcula en vivo; el Excel trae las columnas de tiempo mínimo y máximo, un total con fórmula para cada una y, en el
+resumen, el rango total más un margen sugerido del 25 % (supuesto ajustable en `exportar.py`) para reportar defectos
+y repetir pruebas. Es una estimación para planificar, no una medición.
 
 ### Validaciones en código (sin IA)
 
@@ -217,7 +224,7 @@ real ni con código de un modelo que no controlas; y **todavía no se midió con
 
 ## Pruebas automáticas
 
-El proyecto se prueba a sí mismo: más de 240 pruebas con `pytest` que **no llaman a ninguna API** (el agente se
+El proyecto se prueba a sí mismo: más de 260 pruebas con `pytest` que **no llaman a ninguna API** (el agente se
 simula) y que corren solas en GitHub Actions en cada push.
 
 ```bash
@@ -248,8 +255,8 @@ que las pruebas detectan los fallos.
   cada historia y muestra rangos.
 - La regla que avisa de datos inventados solo cubre rutas, nombres de archivo y cifras con unidad; no
   detecta todos los inventos.
-- Los tiempos son una estimación para planificar (fácil 15, media 30, compleja 60 minutos por caso), no
-  una medición. Con el modo híbrido una historia puede sumar muchas horas porque genera muchos casos.
+- Los tiempos son una estimación provisional para planificar, mostrada como rango y todavía sin medir con
+  cronómetro. Con el modo híbrido una historia puede sumar muchas horas porque genera muchos casos.
 - El evaluador puntúa por palabras clave: puede no reconocer un sinónimo.
 
 **Privacidad y datos**

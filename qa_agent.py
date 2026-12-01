@@ -21,7 +21,7 @@ from datetime import datetime
 from pathlib import Path
 
 from exportar_formatos import a_gherkin
-from plantillas import TIEMPO_POR_COMPLEJIDAD
+from plantillas import ESCALA_PROVISIONAL, RANGO_PLANTILLA, RANGO_POR_COMPLEJIDAD, tiempos_de_caso
 
 BASE_DIR = Path(__file__).parent
 
@@ -321,8 +321,7 @@ def combinar_casos(resultado: dict, modo: str) -> dict:
 
     for caso in resultado.get("casos", []):
         caso["origen"] = "ia"
-        if caso.get("complejidad") in TIEMPO_POR_COMPLEJIDAD:  # la IA clasifica; el código fija los minutos
-            caso["tiempo_estimado_min"] = TIEMPO_POR_COMPLEJIDAD[caso["complejidad"]]
+        caso.update(tiempos_de_caso(caso))  # la IA clasifica la complejidad; el código fija los minutos
     if modo == "hibrido":
         resultado["casos"] = resultado.get("casos", []) + expandir_campos(resultado.get("campos", []), resultado.get("capa", ""))
     return resultado
@@ -424,9 +423,6 @@ def datos_inventados(resultado: dict, historia: str) -> list[str]:
     return avisos
 
 
-TIEMPO_MAXIMO_MIN = max(TIEMPO_POR_COMPLEJIDAD.values())
-
-
 def minutos_a_texto(minutos: float) -> str:
     """90 -> '1 h 30 min'; 45 -> '45 min'."""
     minutos = int(round(minutos))
@@ -436,8 +432,49 @@ def minutos_a_texto(minutos: float) -> str:
     return f"{horas} h" if horas else f"{resto} min"
 
 
+def rango_de_caso(caso: dict) -> tuple[int, int]:
+    """(mínimo, máximo) en minutos. Sale de la complejidad y el origen con la escala vigente; los resultados antiguos,
+    que solo traen un número, se tratan como un rango de un solo valor. Sin dato: (0, 0)."""
+    tiempos = tiempos_de_caso(caso)
+    if tiempos:
+        return tiempos["tiempo_min"], tiempos["tiempo_max"]
+    fijo = int(caso.get("tiempo_estimado_min") or 0)
+    return fijo, fijo
+
+
+def rango_total(casos: list[dict]) -> tuple[int, int]:
+    rangos = [rango_de_caso(c) for c in casos]
+    return sum(r[0] for r in rangos), sum(r[1] for r in rangos)
+
+
 def tiempo_total(casos: list[dict]) -> int:
-    return sum(int(c.get("tiempo_estimado_min") or 0) for c in casos)
+    """Total en minutos tomando el punto medio de cada rango."""
+    minimo, maximo = rango_total(casos)
+    return (minimo + maximo + 1) // 2
+
+
+def rango_a_texto(rango: tuple[float, float]) -> str:
+    """(360, 510) -> '6 h – 8 h 30 min'; si los dos extremos coinciden, un solo valor."""
+    minimo, maximo = rango
+    return minutos_a_texto(minimo) if round(minimo) == round(maximo) else f"{minutos_a_texto(minimo)} – {minutos_a_texto(maximo)}"
+
+
+def descripcion_de_escala() -> str:
+    """La escala vigente, en una frase para el Excel y la interfaz."""
+    def r(a, b):
+        return f"{a} min" if a == b else f"{a}–{b} min"
+
+    nombres = {"facil": "fácil", "media": "media", "compleja": "compleja"}
+    base = ", ".join(f"{nombres[k]} {r(*v)}" for k, v in RANGO_POR_COMPLEJIDAD.items())
+    plantilla = ", ".join(f"{nombres[k]} {r(*v)}" for k, v in RANGO_PLANTILLA.items() if k != "compleja")
+    return f"{base}; casos de plantilla (en lote): {plantilla}" + (". Escala PROVISIONAL, sin medir con cronómetro" if ESCALA_PROVISIONAL else "")
+
+
+def asignar_tiempos(casos: list[dict]) -> list[dict]:
+    """Pone en cada caso el tiempo mínimo, máximo y medio según la escala vigente (los que no tienen complejidad quedan igual)."""
+    for caso in casos:
+        caso.update(tiempos_de_caso(caso))
+    return casos
 
 
 def validar(resultado: dict, historia: str = "") -> list[str]:
@@ -445,7 +482,7 @@ def validar(resultado: dict, historia: str = "") -> list[str]:
     avisos = []
     casos = resultado.get("casos", [])
     for c in casos:
-        if c.get("complejidad") not in (None, "") and c.get("complejidad") not in TIEMPO_POR_COMPLEJIDAD:
+        if c.get("complejidad") not in (None, "") and c.get("complejidad") not in RANGO_POR_COMPLEJIDAD:
             avisos.append(f"{c.get('id')}: complejidad '{c.get('complejidad')}' no es válida (usa facil, media o compleja).")
     if not casos:
         avisos.append("No se generó ningún caso.")
@@ -476,7 +513,7 @@ def guardar(resultado: dict, nombre: str, carpeta: Path) -> None:
     )
     columnas = [
         "id", "titulo", "tipo", "capa", "prioridad", "precondiciones",
-        "pasos", "datos_prueba", "resultado_esperado", "criterio_relacionado", "complejidad", "tiempo_estimado_min", "origen",
+        "pasos", "datos_prueba", "resultado_esperado", "criterio_relacionado", "complejidad", "tiempo_min", "tiempo_max", "tiempo_estimado_min", "origen",
     ]
     # utf-8-sig para que Excel muestre bien las tildes
     with open(carpeta / f"{nombre}.csv", "w", newline="", encoding="utf-8-sig") as f:
@@ -506,9 +543,10 @@ def imprimir_resumen(nombre: str, resultado: dict, avisos: list[str]) -> None:
             print(f"  - {a['pregunta']}")
     for aviso in avisos:
         print(f"  [AVISO] {aviso}")
-    total = tiempo_total(casos)
-    if total:
-        print(f"Tiempo estimado de ejecución manual: {minutos_a_texto(total)} ({len(casos)} casos)")
+    rango = rango_total(casos)
+    if rango[1]:
+        print(f"Tiempo estimado de ejecución manual: {rango_a_texto(rango)} ({len(casos)} casos)"
+              + (" · escala provisional" if ESCALA_PROVISIONAL else ""))
     uso = resultado.get("_uso_tokens")
     if uso:
         print(f"Tokens: {uso['entrada']} entrada / {uso['salida']} salida")
