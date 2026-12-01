@@ -35,6 +35,16 @@ versión se obtuvo cada número.
 - `resultados/`: salidas crudas de cada corrida (no se versionan).
 - `reportes/`: reportes resumidos en Markdown (sí se versionan).
 
+## Probar un cambio de prompt sin memorizar el examen
+
+Las variantes de prompt viven en `prompts/extras/` y se activan con `--extras nombre` (o la variable
+`QA_EXTRAS`); el prompt base no cambia, así que dos mediciones son comparables. Cada reporte guarda el
+extra usado y el hash del prompt.
+
+`calibracion.json` lista las historias que ya se vieron al diseñar un cambio. El reporte separa los
+resultados en **vistas** y **no vistas**, y solo la mejora que aparece en las no vistas es creíble.
+El criterio de éxito de cada experimento se fija en la bitácora antes de medir.
+
 ## Cuota de la API (importante)
 
 Una medición completa son 15 historias x 3 repeticiones = **45 solicitudes**. La capa gratuita de

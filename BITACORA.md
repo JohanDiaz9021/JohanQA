@@ -97,6 +97,30 @@ Los tokens de "salida" de Gemini incluyen su pensamiento interno. Casi todo el g
 - **Siguiente experimento:** reforzar en el prompt las ambigüedades de borde (límites inclusivos, tiempo y zona
   horaria, sesiones, límites de intentos, cambios de estado) y medir si sube el 52,4 %.
 
+## Experimento 8 · Reforzar las ambigüedades de borde (DISEÑO, pendiente de medir)
+- **Problema medido:** en la medición parcial (experimento 7) las ambigüedades puntuaron 52,4 % frente a 95,3 % de los
+  casos. Las preguntas se quedaban en "¿cuál es el mensaje exacto?" y se escapaban las de límites, tiempo, sesiones,
+  intentos y fallos parciales.
+- **Cambio:** variante de prompt `prompts/extras/ambiguedades_borde.md` (se activa con `--extras ambiguedades_borde`):
+  una lista general de QA (límites, tiempo, estado y sesión, abuso, concurrencia, fallos parciales, datos, cambios
+  posteriores, permisos) y la regla de preguntar por comportamiento y no por el texto de los mensajes. El prompt base
+  no se modifica, así que A y B son comparables.
+- **Riesgo reconocido: memorizar el examen.** Ya había visto qué ambigüedades fallaron en E01, E02, E03, E04 y E06.
+  Por eso esas 5 historias se registran en `evaluacion/calibracion.json` y el reporte separa **vistas** de **no
+  vistas**. Una mejora solo cuenta si aparece en las 10 no vistas. El extra es una lista general y una prueba
+  automática impide que mencione los ejemplos del examen.
+- **Criterio de éxito (fijado antes de medir):** se conserva el cambio solo si, en las historias **no vistas**,
+  (1) las ambigüedades suben al menos 10 puntos, (2) el puntaje de casos no baja más de 3 puntos y (3) los avisos de
+  datos inventados por corrida no suben más de 1. Si la mejora aparece solo en las vistas, se considera memorización y
+  se descarta o se reformula.
+- **Procedimiento:** dos mediciones completas con 3 repeticiones cada una (45 + 45 = 90 solicitudes), mismo modelo,
+  mismo pensamiento (1024) y mismo modo:
+  - A: `python evaluar.py --etiqueta base_n3 -n 3`
+  - B: `python evaluar.py --etiqueta ambiguedades_n3 -n 3 --extras ambiguedades_borde`
+  - Comparar: `python evaluar.py --comparar <carpeta A> <carpeta B>`
+- **Limitaciones previstas:** 3 repeticiones dan una estimación, no una certeza; las palabras clave del evaluador pueden
+  subestimar sinónimos; y la capa gratuita de Gemini (20 solicitudes por día) no permite hacer esto sin facturación.
+
 ---
 
 ## Aprendizajes

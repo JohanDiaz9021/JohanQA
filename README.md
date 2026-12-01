@@ -135,7 +135,7 @@ Plantilla de bitácora:
 
 ## Pruebas automáticas
 
-El proyecto se prueba a sí mismo: 111 pruebas con `pytest` que **no llaman a ninguna API** (el agente se
+El proyecto se prueba a sí mismo: Más de 120 pruebas con `pytest` que **no llaman a ninguna API** (el agente se
 simula) y que corren solas en GitHub Actions en cada push.
 
 ```bash

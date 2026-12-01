@@ -134,10 +134,24 @@ def herramienta(modo: str) -> dict:
     return h
 
 
+EXTRAS_DIR = BASE_DIR / "prompts" / "extras"
+
+
+def extras_activos() -> list[str]:
+    """Variantes del prompt para experimentos, por ejemplo QA_EXTRAS=ambiguedades_borde (separadas por coma)."""
+    nombres = [e.strip() for e in os.getenv("QA_EXTRAS", "").split(",") if e.strip()]
+    for nombre in nombres:
+        if not re.fullmatch(r"[a-z0-9_-]+", nombre) or not (EXTRAS_DIR / f"{nombre}.md").exists():
+            raise RuntimeError(f"No existe el extra de prompt '{nombre}' en prompts/extras/")
+    return nombres
+
+
 def prompt_sistema(modo: str) -> str:
     texto = PROMPT_PATH.read_text(encoding="utf-8")
     if modo == "hibrido":
         texto += "\n\n" + PROMPT_HIBRIDO_PATH.read_text(encoding="utf-8")
+    for nombre in extras_activos():
+        texto += "\n\n" + (EXTRAS_DIR / f"{nombre}.md").read_text(encoding="utf-8")
     return texto
 
 

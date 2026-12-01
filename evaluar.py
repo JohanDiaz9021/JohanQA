@@ -127,6 +127,25 @@ def _media(valores: list) -> float | None:
     return round(statistics.mean(valores), 1) if valores else None
 
 
+def historias_vistas() -> set[str]:
+    """Historias que se vieron al diseñar un cambio (evaluacion/calibracion.json). Una mejora solo es creíble
+    si también aparece en las NO vistas: así se evita memorizar el examen."""
+    ruta = EVAL_DIR / "calibracion.json"
+    return set(json.loads(ruta.read_text(encoding="utf-8")).get("historias_vistas", [])) if ruta.exists() else set()
+
+
+def _por_grupo(por_historia: dict) -> dict:
+    vistas = historias_vistas()
+    grupos = {}
+    for nombre, etiqueta in (("vistas", True), ("no_vistas", False)):
+        hs = [h for n, h in por_historia.items() if (n in vistas) is etiqueta]
+        if hs and vistas:
+            grupos[nombre] = {"historias": len(hs), "puntaje": _media([h["puntaje"] for h in hs]),
+                              "puntaje_casos": _media([h["puntaje_casos"] for h in hs]),
+                              "puntaje_ambiguedades": _media([h["puntaje_ambiguedades"] for h in hs])}
+    return grupos
+
+
 def resumir(registros: list[dict], config: dict) -> dict:
     """registros: [{historia, tipo, run, puntuacion}] solo de corridas exitosas."""
     por_historia: dict[str, dict] = {}
@@ -173,6 +192,7 @@ def resumir(registros: list[dict], config: dict) -> dict:
             "items_total": len(todos),
         },
         "por_tipo": por_tipo,
+        "por_grupo": _por_grupo(por_historia),
         "por_historia": por_historia,
     }
 
@@ -239,10 +259,12 @@ def _hash_archivos(rutas: list[Path]) -> str:
 
 
 def config_actual(proveedor: str, modo: str, repeticiones: int, etiqueta: str) -> dict:
-    prompts = [q.PROMPT_PATH] + ([q.PROMPT_HIBRIDO_PATH] if modo == "hibrido" else [])
+    extras = q.extras_activos()
+    prompts = [q.PROMPT_PATH] + ([q.PROMPT_HIBRIDO_PATH] if modo == "hibrido" else []) + [q.EXTRAS_DIR / f"{e}.md" for e in extras]
     return {
         "etiqueta": etiqueta, "fecha": datetime.now().strftime("%Y-%m-%d %H:%M"), "proveedor": proveedor,
         "modelo": q.MODELOS[proveedor], "modo": modo, "pensamiento": os.getenv("GEMINI_THINKING", "automático"),
+        "extras": ", ".join(extras) or "ninguno",
         "repeticiones": repeticiones, "commit": (_git("rev-parse", "--short", "HEAD") or "?")
         + ("+cambios" if _git("status", "--porcelain") else ""),
         "hash_prompt": _hash_archivos(prompts), "hash_plantillas": _hash_archivos([RAIZ / "plantillas.py"]),
@@ -257,7 +279,7 @@ def generar_reporte(resumen: dict, fallos: list[str]) -> str:
     c, g = resumen["config"], resumen["global"]
     L = [f"# Evaluación: {c['etiqueta']}", "",
          f"- **Fecha:** {c['fecha']} · **Commit:** `{c['commit']}`",
-         f"- **Modelo:** {c['proveedor']} / `{c['modelo']}` · **Modo:** {c['modo']} · **Pensamiento:** {c['pensamiento']}",
+         f"- **Modelo:** {c['proveedor']} / `{c['modelo']}` · **Modo:** {c['modo']} · **Pensamiento:** {c['pensamiento']} · **Extras de prompt:** {c.get('extras', 'ninguno')}",
          f"- **Repeticiones por historia:** {c['repeticiones']} · **Hash del prompt:** `{c['hash_prompt']}` · "
          f"**Hash de plantillas:** `{c['hash_plantillas']}`", "",
          *(["> **Medición incompleta:** %d corridas fallaron; el puntaje cubre solo las historias que terminaron." % len(fallos), ""] if fallos else []),
@@ -272,6 +294,13 @@ def generar_reporte(resumen: dict, fallos: list[str]) -> str:
          "## Por tipo de historia", "", "| Tipo | Historias | Puntaje |", "|---|---|---|"]
     for tipo, d in resumen["por_tipo"].items():
         L.append(f"| {tipo} | {d['historias']} | {_fmt(d['puntaje'], ' %')} |")
+    if resumen.get("por_grupo"):
+        L += ["", "## Historias vistas y no vistas al diseñar el cambio", "",
+              "Una mejora solo es creíble si también aparece en las **no vistas** (evita memorizar el examen).", "",
+              "| Grupo | Historias | Puntaje | Casos | Ambigüedades |", "|---|---|---|---|---|"]
+        for nombre, d in resumen["por_grupo"].items():
+            L.append(f"| {nombre.replace('_', ' ')} | {d['historias']} | {_fmt(d['puntaje'], ' %')} | "
+                     f"{_fmt(d['puntaje_casos'], ' %')} | {_fmt(d['puntaje_ambiguedades'], ' %')} |")
     L += ["", "## Por historia", "",
           "| Historia | Puntaje | Rango | Casos | Ambigüedades % | Avisos | Tokens | Tiempo est. |", "|---|---|---|---|---|---|---|---|"]
     for n, h in resumen["por_historia"].items():
@@ -303,8 +332,8 @@ def comparar(a: dict, b: dict) -> str:
 
     ca, cb = a["config"], b["config"]
     L = [f"# Comparación: {ca['etiqueta']} → {cb['etiqueta']}", "",
-         f"- **A:** {ca['fecha']} · `{ca['commit']}` · {ca['modo']} · pensamiento {ca['pensamiento']}",
-         f"- **B:** {cb['fecha']} · `{cb['commit']}` · {cb['modo']} · pensamiento {cb['pensamiento']}", "",
+         f"- **A:** {ca['fecha']} · `{ca['commit']}` · {ca['modo']} · pensamiento {ca['pensamiento']} · extras: {ca.get('extras', 'ninguno')}",
+         f"- **B:** {cb['fecha']} · `{cb['commit']}` · {cb['modo']} · pensamiento {cb['pensamiento']} · extras: {cb.get('extras', 'ninguno')}", "",
          "| Métrica | A | B | Cambio |", "|---|---|---|---|",
          fila("Puntaje global", ga["puntaje"], gb["puntaje"], " %"),
          fila("Puntaje de casos", ga["puntaje_casos"], gb["puntaje_casos"], " %"),
@@ -312,7 +341,17 @@ def comparar(a: dict, b: dict) -> str:
          fila("Casos por historia", ga["casos"], gb["casos"]),
          fila("Tokens de salida", ga["tokens_salida"], gb["tokens_salida"]),
          fila("Avisos de datos inventados", ga["avisos_inventados"], gb["avisos_inventados"]), "",
-         "## Por historia", "", "| Historia | A | B | Cambio |", "|---|---|---|---|"]
+         ]
+    ga_g, gb_g = a.get("por_grupo", {}), b.get("por_grupo", {})
+    if ga_g and gb_g:
+        L += ["## Historias vistas y no vistas (la mejora creíble es la de las no vistas)", "",
+              "| Grupo y métrica | A | B | Cambio |", "|---|---|---|---|"]
+        for grupo in ("vistas", "no_vistas"):
+            if grupo in ga_g and grupo in gb_g:
+                for clave, nombre in (("puntaje", "puntaje"), ("puntaje_ambiguedades", "ambigüedades"), ("puntaje_casos", "casos")):
+                    L.append(fila(f"{grupo.replace('_', ' ')}: {nombre}", ga_g[grupo][clave], gb_g[grupo][clave], " %"))
+        L.append("")
+    L += ["## Por historia", "", "| Historia | A | B | Cambio |", "|---|---|---|---|"]
     for n in sorted(set(a["por_historia"]) & set(b["por_historia"])):
         L.append(fila(n, a["por_historia"][n]["puntaje"], b["por_historia"][n]["puntaje"], " %"))
     mejoran, empeoran = [], []
@@ -424,7 +463,10 @@ def main() -> int:
     ap.add_argument("--puntuar", type=Path, help="Re-puntuar una carpeta ya generada, sin llamar a la API")
     ap.add_argument("--comparar", nargs=2, type=Path, metavar=("A", "B"), help="Comparar dos mediciones")
     ap.add_argument("--dry-run", action="store_true", help="Valida el conjunto sin llamar a la API")
+    ap.add_argument("--extras", help="Variantes del prompt a probar (archivos de prompts/extras/, separados por coma)")
     args = ap.parse_args()
+    if args.extras is not None:
+        os.environ["QA_EXTRAS"] = args.extras
 
     if args.comparar:
         a, b = (json.loads((c / "puntaje.json").read_text(encoding="utf-8")) for c in args.comparar)

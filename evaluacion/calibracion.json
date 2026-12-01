@@ -1,0 +1,10 @@
+{
+  "historias_vistas": [
+    "E01_registro_usuario",
+    "E02_carrito_cupon",
+    "E03_recuperar_contrasena",
+    "E04_foto_perfil",
+    "E06_cambio_contrasena"
+  ],
+  "nota": "Estas 5 historias se vieron en la medición de calibración antes de diseñar el cambio de prompt de ambigüedades. Una mejora solo cuenta como real si aparece también en las historias NO vistas."
+}
