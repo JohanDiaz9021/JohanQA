@@ -200,9 +200,26 @@ def combinar_casos(resultado: dict, modo: str) -> dict:
     return resultado
 
 
+def texto_corrupto(resultado: dict) -> bool:
+    """Gemini sin 'pensamiento' a veces cambia tildes y ñ por saltos de línea. Esos campos deben ser de una línea."""
+    textos = [resultado.get("resumen", "")]
+    textos += [a.get("pregunta", "") for a in resultado.get("ambiguedades", [])]
+    textos += [c.get("titulo", "") for c in resultado.get("casos", [])]
+    return any("\n" in t.strip() for t in textos)
+
+
+INTENTOS_TEXTO_LIMPIO = 3
+
+
 def analizar_historia(cliente, historia: str, proveedor: str = "claude", modo: str = "completo") -> dict:
     if proveedor == "gemini":
-        return combinar_casos(analizar_historia_gemini(cliente, historia, modo), modo)
+        for intento in range(1, INTENTOS_TEXTO_LIMPIO + 1):
+            resultado = analizar_historia_gemini(cliente, historia, modo)
+            if not texto_corrupto(resultado):
+                break
+            print(f"  [texto dañado] Gemini devolvió saltos de línea en lugar de tildes (intento {intento}/{INTENTOS_TEXTO_LIMPIO})")
+        resultado["_texto_corrupto"] = texto_corrupto(resultado)
+        return combinar_casos(resultado, modo)
     respuesta = cliente.messages.create(**construir_peticion(historia, modo))
 
     if respuesta.stop_reason == "max_tokens":
@@ -229,6 +246,8 @@ def validar(resultado: dict) -> list[str]:
     ids = [c.get("id") for c in casos]
     if len(ids) != len(set(ids)):
         avisos.append("Hay IDs de casos repetidos.")
+    if resultado.get("_texto_corrupto"):
+        avisos.append("El texto salió dañado (tildes reemplazadas por saltos de línea). Vuelve a ejecutar esta historia.")
     tipos_presentes = {c.get("tipo") for c in casos}
     for tipo in ("happy_path", "negativo"):
         if tipo not in tipos_presentes:
