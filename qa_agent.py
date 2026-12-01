@@ -251,11 +251,28 @@ RE_CANTIDAD = re.compile(
 )
 
 
+def _a_entero(num: str) -> int | None:
+    try:
+        return int(re.sub(r"[.,]", "", num))
+    except ValueError:
+        return None
+
+
+def _es_valor_limite(num: str, unidad: str, cantidades_historia: list) -> bool:
+    """Probar 7 cuando la historia dice 'mínimo 8 caracteres' es análisis de valores límite, no un invento:
+    se acepta una cifra a ±1 de otra de la historia con la misma unidad."""
+    valor = _a_entero(num)
+    if valor is None:
+        return False
+    return any(u == unidad[:3].lower() and n is not None and abs(valor - n) <= 1 for n, u in cantidades_historia)
+
+
 def datos_inventados(resultado: dict, historia: str) -> list[str]:
     """Regla de código (sin IA): avisa si un caso escrito por la IA trae endpoints, archivos o cifras
     con unidad que la historia no menciona. Son requisitos inventados disfrazados de datos de prueba."""
     historia_min = historia.lower()
     rutas_historia = [r.lower().rstrip("/") for r in RE_ENDPOINT.findall(historia)]
+    cantidades_historia = [(_a_entero(n), u[:3].lower()) for n, u in RE_CANTIDAD.findall(historia)]
     avisos = []
     for c in resultado.get("casos", []):
         if c.get("origen") == "plantilla":
@@ -270,7 +287,8 @@ def datos_inventados(resultado: dict, historia: str) -> list[str]:
             if m.group(0).lower() not in historia_min:
                 sospechosos.append(m.group(0))
         for num, unidad in RE_CANTIDAD.findall(texto):
-            if not re.search(rf"\b{re.escape(num)}\s*{re.escape(unidad[:3].lower())}", historia_min):
+            if not re.search(rf"\b{re.escape(num)}\s*{re.escape(unidad[:3].lower())}", historia_min) \
+                    and not _es_valor_limite(num, unidad, cantidades_historia):
                 sospechosos.append(f"{num} {unidad}")
         if sospechosos:
             unicos = list(dict.fromkeys(sospechosos))[:4]

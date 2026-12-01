@@ -20,12 +20,14 @@ import qa_agent as q
 from exportar import a_excel
 
 HISTORIAS_DIR = Path(__file__).parent / "historias"
+NUEVA = "Pegar una historia nueva"
+COLOR_PRIORIDAD = {"alta": "red", "media": "orange", "baja": "green"}
 COLUMNAS = [
     "incluir", "id", "titulo", "tipo", "capa", "prioridad", "precondiciones",
     "pasos", "datos_prueba", "resultado_esperado", "criterio_relacionado", "origen",
 ]
 
-st.set_page_config(page_title="Agente QA", page_icon="🧪", layout="wide")
+st.set_page_config(page_title="Agente QA", page_icon=":material/science:", layout="wide")
 
 
 @st.cache_resource(show_spinner=False)
@@ -43,11 +45,11 @@ def casos_a_tabla(casos: list[dict]) -> pd.DataFrame:
     return pd.DataFrame(filas, columns=COLUMNAS)
 
 
-def tabla_a_casos(tabla: pd.DataFrame) -> list[dict]:
-    """Casos revisados: solo los marcados 'incluir', con los textos editados."""
+def tabla_a_casos(tabla: pd.DataFrame, solo_incluidos: bool = True) -> list[dict]:
+    """Casos revisados (por defecto solo los marcados 'incluir'), con los textos editados."""
     casos = []
     for _, fila in tabla.fillna("").iterrows():
-        if not fila["incluir"]:
+        if solo_incluidos and not fila["incluir"]:
             continue
         caso = {k: fila[k] for k in COLUMNAS if k != "incluir"}
         caso["pasos"] = [p.strip() for p in str(fila["pasos"]).splitlines() if p.strip()]
@@ -85,15 +87,15 @@ with st.sidebar:
     st.caption(f"Modelo: {q.MODELOS[proveedor]}")
 
 # ---------------------------------------------------------------- entrada
-st.title("🧪 Agente QA")
+st.title("Agente QA")
 st.caption("Pega una historia de usuario, revisa los casos que propone el agente y exporta a Excel.")
 
 archivos = sorted(HISTORIAS_DIR.glob("*.md")) if HISTORIAS_DIR.exists() else []
 origen_historia = st.selectbox(
-    "Historia", ["✏️ Pegar una historia nueva"] + [a.stem for a in archivos], key="origen_historia"
+    "Historia", [NUEVA] + [a.stem for a in archivos], key="origen_historia"
 )
 texto_inicial = ""
-if origen_historia != "✏️ Pegar una historia nueva":
+if origen_historia != NUEVA:
     texto_inicial = (HISTORIAS_DIR / f"{origen_historia}.md").read_text(encoding="utf-8")
 historia = st.text_area(
     "Texto de la historia", value=texto_inicial, height=220, key=f"historia_{origen_historia}",
@@ -118,7 +120,7 @@ if st.button("Generar casos", type="primary", disabled=not historia.strip()):
             st.session_state["generacion"] = st.session_state.get("generacion", 0) + 1
             st.session_state["resultado"] = resultado
             st.session_state["avisos"] = q.validar(resultado, historia)
-            st.session_state["nombre"] = origen_historia if origen_historia != "✏️ Pegar una historia nueva" else "historia"
+            st.session_state["nombre"] = origen_historia if origen_historia != NUEVA else "historia"
             st.session_state["tabla"] = casos_a_tabla(resultado.get("casos", []))
 
 # ---------------------------------------------------------------- resultados
@@ -138,14 +140,14 @@ if resultado:
     c4.metric("Tokens salida", f"{uso.get('salida', 0):,}".replace(",", "."))
 
     for aviso in st.session_state.get("avisos", []):
-        st.warning(aviso, icon="⚠️")
+        st.warning(aviso, icon=":material/warning:")
 
     with st.expander(f"Ambigüedades: preguntas para el equipo ({len(resultado.get('ambiguedades', []))})", expanded=True):
         if resultado.get("ambiguedades"):
-            st.dataframe(
-                pd.DataFrame(resultado["ambiguedades"]).rename(columns={"pregunta": "Pregunta", "impacto": "Impacto"}),
-                hide_index=True, width="stretch",
-            )
+            for i, amb in enumerate(resultado["ambiguedades"], 1):
+                with st.container(border=True):
+                    st.markdown(f"**{i}. {amb.get('pregunta', '')}**")
+                    st.caption(f"Impacto si no se aclara: {amb.get('impacto', '')}")
         else:
             st.write("El agente no detectó ambigüedades.")
     with st.expander(f"Supuestos usados ({len(resultado.get('supuestos', []))})"):
@@ -165,11 +167,11 @@ if resultado:
         hide_index=True,
         column_config={
             "incluir": st.column_config.CheckboxColumn("Incluir", width="small", default=True),
-            "id": st.column_config.TextColumn("ID", width="small"),
-            "titulo": st.column_config.TextColumn("Título", width="large"),
-            "tipo": st.column_config.SelectboxColumn("Tipo", options=q.TIPOS, width="small"),
+            "id": st.column_config.TextColumn("ID", width="small", pinned=True),
+            "titulo": st.column_config.TextColumn("Título", width="large", pinned=True),
+            "tipo": st.column_config.SelectboxColumn("Tipo", options=q.TIPOS, width="medium"),
             "capa": st.column_config.SelectboxColumn("Capa", options=["api", "web"], width="small"),
-            "prioridad": st.column_config.SelectboxColumn("Prioridad", options=["alta", "media", "baja"], width="small"),
+            "prioridad": st.column_config.SelectboxColumn("Prioridad", options=["alta", "media", "baja"], width="medium"),
             "precondiciones": st.column_config.TextColumn("Precondiciones"),
             "pasos": st.column_config.TextColumn("Pasos (uno por línea)", width="large"),
             "datos_prueba": st.column_config.TextColumn("Datos de prueba"),
@@ -181,6 +183,38 @@ if resultado:
     casos_revisados = tabla_a_casos(editado)
     st.write(f"**{len(casos_revisados)}** casos incluidos de {len(editado)}.")
 
+    # ---------------------------------------------------------------- caso completo
+    st.subheader("Ver un caso completo")
+    st.caption("Muestra el caso con todo su texto, tal como queda después de tus ediciones.")
+    todos = [c for c in tabla_a_casos(editado, solo_incluidos=False) if str(c["id"]).strip() or str(c["titulo"]).strip()]
+    if todos:
+        elegido = st.selectbox(
+            "Caso", range(len(todos)), key=f"detalle_{st.session_state.get('generacion', 0)}",
+            format_func=lambda i: f"{todos[i]['id']} · {todos[i]['titulo']}",
+        )
+        caso = todos[elegido]
+        with st.container(border=True):
+            st.markdown(f"#### {caso['id']} · {caso['titulo']}")
+            with st.container(horizontal=True):
+                if caso["tipo"]:
+                    st.badge(str(caso["tipo"]), color="blue")
+                if caso["prioridad"]:
+                    st.badge(f"prioridad {caso['prioridad']}", color=COLOR_PRIORIDAD.get(str(caso["prioridad"]), "gray"))
+                if caso["capa"]:
+                    st.badge(str(caso["capa"]), color="gray")
+                st.badge("plantilla" if caso["origen"] == "plantilla" else str(caso["origen"] or "manual"), color="violet")
+            st.markdown("**Precondiciones**")
+            st.write(caso["precondiciones"] or "—")
+            st.markdown("**Pasos**")
+            pasos_md = "\n".join(f"{i}. {p}" for i, p in enumerate(caso["pasos"], 1))
+            st.markdown(pasos_md or "—")
+            st.markdown("**Datos de prueba**")
+            st.code(str(caso["datos_prueba"]) or "—", language=None, wrap_lines=True)
+            st.markdown("**Resultado esperado**")
+            st.write(caso["resultado_esperado"] or "—")
+            st.markdown("**Criterio relacionado**")
+            st.write(caso["criterio_relacionado"] or "—")
+
     # ---------------------------------------------------------------- exportar
     st.subheader("Exportar")
     revisado = st.checkbox(
@@ -190,8 +224,8 @@ if resultado:
     if revisado and casos_revisados:
         excel = a_excel(resultado, casos_revisados, st.session_state.get("nombre", ""))
         st.download_button(
-            "⬇️ Descargar Excel", data=excel, file_name=nombre_archivo(st.session_state.get("nombre", "")),
+            "Descargar Excel", icon=":material/download:", data=excel, file_name=nombre_archivo(st.session_state.get("nombre", "")),
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary",
         )
     else:
-        st.button("⬇️ Descargar Excel", disabled=True, help="Marca la casilla de revisión (y deja al menos un caso).")
+        st.button("Descargar Excel", icon=":material/download:", disabled=True, help="Marca la casilla de revisión (y deja al menos un caso).")
