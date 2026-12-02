@@ -34,3 +34,10 @@ def resultado_basico() -> dict:
 def cache_en_carpeta_temporal(tmp_path, monkeypatch):
     """Ninguna prueba escribe ni lee la caché real del proyecto."""
     monkeypatch.setenv("QA_CACHE_DIR", str(tmp_path / "cache"))
+
+
+def abrir_pagina(pagina: str = "app_pages/casos.py"):
+    """La app abierta en una de sus páginas (por defecto «Historia → casos»), como la verá una persona al navegar."""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(str(RAIZ / "app.py"), default_timeout=60).run()
+    return at.switch_page(pagina).run()

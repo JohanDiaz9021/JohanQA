@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from conftest import RAIZ, hacer_caso
+from conftest import abrir_pagina, hacer_caso
 from streamlit.testing.v1 import AppTest
 
 import qa_agent as q
@@ -20,7 +20,7 @@ RESULTADO = {"resumen": "Resumen de la funcionalidad", "capa": "web", "supuestos
 def abrir_app(monkeypatch, resultado):
     monkeypatch.setattr(q, "crear_cliente", lambda proveedor: (object(), (Exception,)))
     monkeypatch.setattr(q, "analizar_historia", lambda c, h, p, m, **k: json.loads(json.dumps(resultado)))
-    return AppTest.from_file(str(RAIZ / "app.py"), default_timeout=60).run()
+    return abrir_pagina()
 
 
 def generar(at, historia="E01_registro_usuario"):
@@ -78,7 +78,7 @@ def test_un_error_del_agente_se_muestra_sin_tumbar_la_app(monkeypatch):
         raise q.CuotaDiariaAgotada("Se agotó la cuota diaria de Gemini")
 
     monkeypatch.setattr(q, "analizar_historia", falla)
-    at = AppTest.from_file(str(RAIZ / "app.py"), default_timeout=60).run()
+    at = abrir_pagina()
     at.text_area[0].set_value("historia").run()
     at.button[0].click().run()
     assert not at.exception and any("cuota diaria" in e.value for e in at.error)

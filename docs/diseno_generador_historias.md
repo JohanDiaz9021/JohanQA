@@ -1,6 +1,6 @@
 # Diseño: generador de historias y portada
 
-Estado: **diseño y núcleo hechos, sin medir con el modelo real.** La interfaz (portada y pestaña) está pendiente de aprobar este documento.
+Estado: **diseño, núcleo e interfaz hechos; sin medir con el modelo real.**
 
 ## Para qué
 
@@ -44,7 +44,7 @@ criterios). El **código** asigna `HU-001…` y el estado: no se confía en que 
 - Datos `[POR DEFINIR]` pendientes: aviso de resolverlos con el equipo antes de generar pruebas.
 - Cero preguntas: aviso de «¿de verdad estaba todo definido?».
 
-## Portada y navegación (pendiente de aprobar)
+## Portada y navegación
 
 Una pantalla de inicio con la caja de texto al centro y atajos debajo. **Cada atajo hace algo real**; lo que no exista se
 muestra deshabilitado y marcado «pendiente», no fingido.
@@ -61,8 +61,16 @@ muestra deshabilitado y marcado «pendiente», no fingido.
 Decisión: **portada que lleva a la pantalla actual**, no sustituto. La pantalla actual y sus pruebas no cambian. Se implementa
 con `st.navigation`: `app.py` pasa a ser la portada y la pantalla actual se mueve a su propia página.
 
-Riesgos que hay que probar al construirla: que `AppTest` soporte `st.navigation` (las pruebas de interfaz actuales dependen de
-él), que el estado de sesión sobreviva al cambio de página, y que el comando `streamlit run app.py` no cambie.
+Riesgos que había marcado, y qué pasó al construirla:
+
+- `AppTest` **sí** soporta `st.navigation` (se abre `app.py` y se cambia de página con `switch_page`). Las pruebas de interfaz
+  existentes pasaron a abrir la página «Historia → casos» con un ayudante común.
+- El comando `streamlit run app.py` **no cambió**.
+- **El estado sí se perdía, y era un riesgo real:** Streamlit borra el estado de los widgets que una ejecución no dibuja, así
+  que al pasar por la portada se perdían las ediciones de la tabla de casos, el modelo elegido y la historia escrita.
+  Solución: `app.py` conserva las claves de los widgets sencillos; la tabla editada se guarda en un estado que no es de widget y
+  el editor arranca desde esa copia al volver; y las historias editadas se guardan en el propio resultado. Hay pruebas para cada
+  caso, y se comprobó con mutaciones que fallan si se quita el mecanismo.
 
 ## Medición (criterios fijados ANTES de medir)
 
@@ -94,6 +102,6 @@ medir con un proyecto nuevo que no se haya usado para ajustar.
 - [x] Prompt (`prompts/generador_historias.md`)
 - [x] Núcleo: esquema, generación con caché, validaciones, salida en el formato del agente QA (`generador_historias.py`)
 - [x] 30 pruebas con modelos falsos, con comprobación de mutación
-- [ ] Pestaña «Generar historias» y portada
+- [x] Página «Generar historias» y portada, con pruebas (22) que cubren navegación, paso de texto entre páginas y que no se pierda trabajo
 - [ ] Conjunto de 4 proyectos con flujos y huecos esperados
 - [ ] Medición con el modelo real y registro en la bitácora

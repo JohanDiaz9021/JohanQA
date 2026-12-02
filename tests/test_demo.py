@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from conftest import RAIZ
+from conftest import RAIZ, abrir_pagina
 from streamlit.testing.v1 import AppTest
 
 import demo
@@ -24,7 +24,7 @@ def sin_claves(monkeypatch):
 
 
 def abrir():
-    return AppTest.from_file(str(RAIZ / "app.py"), default_timeout=60).run()
+    return abrir_pagina()
 
 
 # ----------------------------------------------------------------------------- los datos de la demo

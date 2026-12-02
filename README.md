@@ -65,8 +65,9 @@ flowchart LR
 | Evaluador | Construido y calibrado | 15 historias, 173 ítems esperados. Un resultado ajeno puntúa ~16 % (el "piso" de las palabras clave). La medición completa está pendiente por la cuota de la API. |
 | Agente de pruebas | Construido y calibrado | Con suites escritas a mano, el banco detecta 5 de 5, 0 de 5 y 2 de 5 errores sembrados, como debe. Con Gemini 2.5 Flash (una sola corrida) detectó **4 de 5** y escribió un 14 % de pruebas inválidas; la primera corrida dio 0 de 5 por un defecto de mi prompt, ya corregido (ver `BITACORA.md`, experimento 9). |
 | Tiempos de ejecución | **Provisional, calibrado con una muestra pequeña** | 6 casos cronometrados por una persona (2 por nivel); las plantillas son una estimación, no se cronometraron. |
+| Generador de historias | **Construido, sin medir con el modelo real** | Propone historias y preguntas a partir de la descripción de un proyecto; las validaciones en código y la interfaz se probaron con modelos falsos. Los criterios de medición están fijados de antemano en `docs/diseno_generador_historias.md`. |
 | Exportación | Excel, Gherkin, CSV Jira y Xray | Los CSV de Jira y Xray **no se probaron contra una instalación real**. |
-| Calidad del código | Más de 260 pruebas y CI en verde | Verificado también en un clon limpio. |
+| Calidad del código | Más de 330 pruebas y CI en verde | Verificado también en un clon limpio. |
 
 ## Instalación
 
@@ -314,7 +315,9 @@ JohanQA/
 ├── plantillas.py                ← casos genéricos y escala de tiempos, en código (sin IA)
 ├── evaluar.py                   ← el evaluador con puntaje (Fase 3)
 ├── agente_pruebas.py            ← escribe, ejecuta y evalúa pruebas pytest (Fases 4 y 5)
-├── app.py                       ← interfaz web (Streamlit)
+├── app.py                       ← interfaz web (Streamlit): navegación entre páginas
+├── app_pages/                   ← portada, «Historia → casos» y «Generar historias»
+├── generador_historias.py       ← de la descripción de un proyecto a historias (la IA propone, el código valida)
 ├── demo.py                      ← carga de la demo
 ├── exportar.py                  ← exportación a Excel con formato
 ├── exportar_formatos.py         ← exportación a Gherkin y CSV para Jira y Xray
