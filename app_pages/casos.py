@@ -23,6 +23,12 @@ from exportar_formatos import a_csv_jira, a_csv_xray, a_gherkin, pasos_a_markdow
 
 HISTORIAS_DIR = Path(__file__).parent.parent / "historias"
 NUEVA = "Pegar una historia nueva"
+CLAVE_TEXTO = "historia_texto"
+
+
+def nombre_legible(stem: str) -> str:
+    """'01_login_web' → 'Login web': el nombre del archivo, sin número y con espacios."""
+    return re.sub(r"^\d+_", "", stem).replace("_", " ").capitalize()
 COLOR_PRIORIDAD = {"alta": "red", "media": "orange", "baja": "green"}
 COLUMNAS = [
     "incluir", "id", "titulo", "tipo", "capa", "prioridad", "precondiciones",
@@ -115,20 +121,25 @@ if modo_demo:
     historia = st.text_area("Texto de la historia", value=texto_inicial, height=220,
                             key=f"historia_demo_{origen_historia}", disabled=True)
 else:
-    archivos = sorted(HISTORIAS_DIR.glob("*.md")) if HISTORIAS_DIR.exists() else []
-    if pendiente:  # llegó desde la portada o desde «Generar historias»: se carga como historia nueva
-        st.session_state["origen_historia"] = NUEVA
-        st.session_state[f"historia_{NUEVA}"] = pendiente
-    origen_historia = st.selectbox(
-        "Historia", [NUEVA] + [a.stem for a in archivos], key="origen_historia"
-    )
-    texto_inicial = ""
-    if origen_historia != NUEVA:
-        texto_inicial = (HISTORIAS_DIR / f"{origen_historia}.md").read_text(encoding="utf-8")
+    ejemplos = {nombre_legible(a.stem): a for a in sorted(HISTORIAS_DIR.glob("*.md"))} if HISTORIAS_DIR.exists() else {}
+    if pendiente:  # llegó desde la portada o desde «Generar historias»
+        st.session_state[CLAVE_TEXTO] = pendiente
+    origen_historia = NUEVA
     historia = st.text_area(
-        "Texto de la historia", value=texto_inicial, height=220, key=f"historia_{origen_historia}",
+        "Texto de la historia", height=220, key=CLAVE_TEXTO,
         placeholder="Como [rol] quiero [acción] para [beneficio]\n\nCriterios de aceptación:\n1. ...",
     )
+    if ejemplos:
+        def cargar_ejemplo():
+            elegido = st.session_state.get("ejemplo_historia")
+            if elegido:
+                st.session_state[CLAVE_TEXTO] = ejemplos[elegido].read_text(encoding="utf-8")
+
+        st.pills("O prueba con un ejemplo", list(ejemplos), key="ejemplo_historia", on_change=cargar_ejemplo,
+                 help="Rellena el cuadro con una historia de ejemplo. No llama a ninguna API hasta que pulses «Generar casos».")
+        elegido = st.session_state.get("ejemplo_historia")
+        if elegido and historia.strip() == ejemplos[elegido].read_text(encoding="utf-8").strip():
+            origen_historia = ejemplos[elegido].stem  # el nombre del Excel sigue al ejemplo, si no lo editaron
 
 if st.button("Generar casos", type="primary", disabled=not historia.strip()):
     resultado = None

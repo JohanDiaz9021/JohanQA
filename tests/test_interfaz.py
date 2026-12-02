@@ -24,7 +24,6 @@ def abrir_app(monkeypatch, resultado):
 
 
 def generar(at, historia="E01_registro_usuario"):
-    at.selectbox(key="origen_historia").select(historia).run() if historia in at.selectbox(key="origen_historia").options else None
     at.text_area[0].set_value("Como usuario quiero algo").run()
     at.button[0].click().run()
     return at
@@ -82,3 +81,19 @@ def test_un_error_del_agente_se_muestra_sin_tumbar_la_app(monkeypatch):
     at.text_area[0].set_value("historia").run()
     at.button[0].click().run()
     assert not at.exception and any("cuota diaria" in e.value for e in at.error)
+
+
+def test_sin_demo_solo_hay_un_cuadro_de_texto_y_los_ejemplos_son_botones(monkeypatch):
+    at = abrir_app(monkeypatch, RESULTADO)
+    assert "origen_historia" not in {s.key for s in at.selectbox}
+    assert "ejemplo_historia" in {p.key for p in at.pills}
+
+
+def test_elegir_un_ejemplo_rellena_el_texto_sin_llamar_a_la_api(monkeypatch):
+    at = abrir_app(monkeypatch, RESULTADO)
+    ejemplo = at.pills(key="ejemplo_historia").options[0]
+    at.pills(key="ejemplo_historia").set_value(ejemplo).run()
+    assert not at.exception
+    assert len(at.text_area(key="historia_texto").value) > 50
+    assert not at.button[0].disabled
+    assert "resultado" not in at.session_state or not at.session_state["resultado"]

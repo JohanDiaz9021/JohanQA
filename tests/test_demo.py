@@ -109,7 +109,7 @@ def test_con_una_clave_la_app_arranca_en_modo_normal(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "falsa")
     at = abrir()
     assert at.toggle(key="modo_demo").value is False
-    assert "origen_historia" in {s.key for s in at.selectbox}
+    assert "historia_texto" in {s.key for s in at.text_area}
 
 
 def test_se_puede_apagar_el_modo_demo_y_sin_clave_avisa_que_falta(sin_claves):

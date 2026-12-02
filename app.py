@@ -13,7 +13,7 @@ st.set_page_config(page_title="Agente QA", page_icon=":material/science:", layou
 # Streamlit borra el estado de un widget cuando una ejecución no lo dibuja, y al cambiar de página eso pasa con todos los de
 # la otra página. Reasignarlo aquí, antes de que corra la página, lo conserva: así el modelo elegido, la historia escrita o
 # las ediciones de una historia no se pierden al pasar por la portada. (La tabla de casos se conserva aparte, en su página.)
-_CLAVES_A_CONSERVAR = ("modo_demo", "proveedor", "modo_agente", "pensamiento", "usar_cache", "origen_demo", "origen_historia",
+_CLAVES_A_CONSERVAR = ("modo_demo", "proveedor", "modo_agente", "pensamiento", "usar_cache", "origen_demo", "ejemplo_historia",
                        "proveedor_historias", "contexto_historias")
 _PREFIJOS_A_CONSERVAR = ("historia_", "detalle_", "revisado_")
 for _clave in list(st.session_state.keys()):
