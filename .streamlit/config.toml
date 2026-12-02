@@ -1,0 +1,39 @@
+# Tema de la app. Se define aquí y no con CSS: se aplica igual a todos los elementos y sobrevive a las actualizaciones.
+# Claro y oscuro definidos por completo: la persona puede alternar desde el menú ⋮ → Settings.
+
+[theme]
+primaryColor = "#4F46E5"
+linkColor = "#4F46E5"
+baseRadius = "large"
+showWidgetBorder = true
+headingFontWeights = [700, 650, 600, 600, 600, 600]
+paddingTop = "3.5rem"
+metricValueFontSize = "1.7rem"
+
+[theme.light]
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F5FB"
+textColor = "#1B1F2A"
+borderColor = "#DDE0EC"
+
+[theme.light.sidebar]
+backgroundColor = "#F4F5FB"
+secondaryBackgroundColor = "#E9EBF6"
+
+[theme.dark]
+primaryColor = "#818CF8"
+linkColor = "#A5B4FC"
+backgroundColor = "#0F1220"
+secondaryBackgroundColor = "#181C2E"
+textColor = "#E8EAF3"
+borderColor = "#2B3150"
+
+[theme.dark.sidebar]
+backgroundColor = "#141829"
+secondaryBackgroundColor = "#1D2236"
+
+[server]
+headless = true
+
+[browser]
+gatherUsageStats = false

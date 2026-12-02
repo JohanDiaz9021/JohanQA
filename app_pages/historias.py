@@ -16,10 +16,27 @@ import qa_agent as q
 
 CASOS = "app_pages/casos.py"
 
+# Ejemplos inventados para probar sin tener que escribir (no son de ninguna empresa real).
+EJEMPLOS = {
+    "Sistema de costos": "Sistema de costos de proyectos. La persona inicia sesión, se le asigna un proyecto y registra las horas "
+                         "de trabajo de cada día. Un supervisor revisa y aprueba las horas registradas.",
+    "Citas médicas": "Reserva de citas médicas. El paciente busca la disponibilidad de un médico, reserva una cita y puede "
+                     "cancelarla. El médico ve su agenda del día.",
+    "Tienda en línea": "Tienda en línea. El visitante explora los productos, los agrega al carrito, aplica un cupón de "
+                       "descuento y paga con tarjeta.",
+}
+
 
 @st.cache_resource(show_spinner=False)
 def obtener_cliente(proveedor: str):
     return q.crear_cliente(proveedor)
+
+
+def cargar_ejemplo():
+    """Se ejecuta al elegir un ejemplo: rellena la descripción (no llama a ninguna API)."""
+    elegido = st.session_state.get("ejemplo_historias")
+    if elegido:
+        st.session_state["contexto_historias"] = EJEMPLOS[elegido]
 
 
 def lineas(texto: str) -> list[str]:
@@ -58,11 +75,14 @@ contexto = st.text_area(
     help="Cuanto más concreta, mejor. Lo que no digas no se inventará: quedará como pregunta.",
 )
 
+st.pills("O prueba con un ejemplo", list(EJEMPLOS), key="ejemplo_historias", on_change=cargar_ejemplo,
+         help="Rellena la descripción con un proyecto inventado. No llama a ninguna API hasta que pulses «Proponer historias».")
+
 if modo_demo and not os.getenv(q.CLAVES[proveedor]):
     st.info("Esta función necesita una clave de API: en modo demo no hay resultados guardados de ella. "
             "Configura una clave (ver README) para usarla.", icon=":material/info:")
 
-if st.button("Proponer historias", type="primary", disabled=not contexto.strip()):
+if st.button("Proponer historias", type="primary", icon=":material/auto_awesome:", disabled=not contexto.strip()):
     if not os.getenv(q.CLAVES[proveedor]):
         st.error(f"Falta la variable de entorno {q.CLAVES[proveedor]}.")
     else:
@@ -77,6 +97,16 @@ if st.button("Proponer historias", type="primary", disabled=not contexto.strip()
             st.error(f"No se pudo generar: {e}")
 
 resultado = st.session_state.get("hist_resultado")
+if not resultado:
+    st.space("small")
+    with st.container(border=True):
+        st.markdown("**Cómo funciona**")
+        st.markdown(
+            "1. Describes el proyecto con tus palabras.\n"
+            "2. El agente propone historias, **las preguntas que haría al equipo** y los supuestos que usó.\n"
+            "3. Tú editas cada historia y la **apruebas**. Solo las aprobadas pasan al agente QA para generar casos.\n"
+        )
+        st.caption("Lo que no digas en la descripción no se inventa: queda como pregunta o marcado «POR DEFINIR».")
 if resultado:
     gen = st.session_state["hist_generacion"]
     st.divider()
@@ -99,6 +129,12 @@ if resultado:
     with st.expander(f"Supuestos usados ({len(supuestos)})"):
         for s in supuestos:
             st.markdown(f"- {s}")
+
+    n_aprobadas = sum(1 for h in resultado.get("historias", []) if h.get("estado") == "aprobada")
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Historias propuestas", len(resultado.get("historias", [])), border=True)
+    m2.metric("Aprobadas por ti", n_aprobadas, border=True)
+    m3.metric("Preguntas para el equipo", len(preguntas), border=True)
 
     st.subheader("Historias: revisa, edita y aprueba")
     st.caption("Cada historia está «propuesta por IA» hasta que la apruebas. Solo las aprobadas pueden pasar al agente QA.")

@@ -79,17 +79,18 @@ with st.sidebar:
         help="hibrido: la IA hace lo específico y el código los casos genéricos. completo: la IA hace todo.",
     )
     pensamiento = None
-    if proveedor == "gemini":
-        opcion = st.selectbox(
-            "Pensamiento de Gemini", ["1024 (recomendado)", "Automático", "0 (sin pensar)"], disabled=modo_demo, key="pensamiento",
-            help="Menos pensamiento = menos tokens. Con 0 el texto a veces sale dañado y se reintenta solo.",
+    with st.expander("Opciones avanzadas", icon=":material/tune:"):
+        if proveedor == "gemini":
+            opcion = st.selectbox(
+                "Pensamiento de Gemini", ["1024 (recomendado)", "Automático", "0 (sin pensar)"], disabled=modo_demo, key="pensamiento",
+                help="Menos pensamiento = menos tokens. Con 0 el texto a veces sale dañado y se reintenta solo.",
+            )
+            pensamiento = {"1024 (recomendado)": 1024, "Automático": None, "0 (sin pensar)": 0}[opcion]
+        usar_cache = st.checkbox(
+            "Reutilizar resultados guardados", value=True, disabled=modo_demo, key="usar_cache",
+            help="Si ya analizaste esta misma historia con el mismo modelo, modo y pensamiento, se muestra lo guardado y no se "
+                 "gasta ninguna solicitud. Desmárcalo para pedirle al modelo un análisis nuevo.",
         )
-        pensamiento = {"1024 (recomendado)": 1024, "Automático": None, "0 (sin pensar)": 0}[opcion]
-    usar_cache = st.checkbox(
-        "Reutilizar resultados guardados", value=True, disabled=modo_demo, key="usar_cache",
-        help="Si ya analizaste esta misma historia con el mismo modelo, modo y pensamiento, se muestra lo guardado y no se "
-             "gasta ninguna solicitud. Desmárcalo para pedirle al modelo un análisis nuevo.",
-    )
     clave = q.CLAVES[proveedor]
     if modo_demo:
         st.info("Modo demo: se muestran resultados reales guardados de Gemini. Para analizar tus propias historias, "
@@ -158,8 +159,8 @@ if st.button("Generar casos", type="primary", disabled=not historia.strip()):
 # ---------------------------------------------------------------- resultados
 resultado = st.session_state.get("resultado")
 if resultado:
-    st.divider()
-    st.subheader("Resultado del agente")
+    st.space("medium")
+    st.subheader("Resultado del agente", anchor=False)
     st.info(resultado.get("resumen", ""))
     if st.session_state.get("demo"):
         st.caption(":material/info: Resultado real guardado de una ejecución anterior del agente (modo demo): "
@@ -171,17 +172,21 @@ if resultado:
     casos_ia = resultado.get("casos", [])
     n_plantilla = sum(1 for c in casos_ia if c.get("origen") == "plantilla")
     uso = resultado.get("_uso_tokens", {})
-    c1, c2, c3, c4, c5 = st.columns(5)
-    c1.metric("Casos propuestos", len(casos_ia))
-    c2.metric("De plantilla (sin IA)", n_plantilla)
-    c3.metric("Ambigüedades", len(resultado.get("ambiguedades", [])))
+    c1, c2, c3, c4, c5 = st.columns([1.35, 1.5, 1.1, 2.75, 1.0])
+    c1.metric("Casos propuestos", len(casos_ia), border=True)
+    c2.metric("De plantilla (sin IA)", n_plantilla, border=True)
+    c3.metric("Ambigüedades", len(resultado.get("ambiguedades", [])), border=True)
     rango_ia = q.rango_total(casos_ia)
-    c4.metric("Tiempo estimado", q.rango_a_texto(rango_ia) if rango_ia[1] else "—",
+    c4.metric("Tiempo estimado", q.rango_a_texto(rango_ia) if rango_ia[1] else "—", border=True,
               help="Ejecución manual de todos los casos propuestos por una persona, como rango. " + q.descripcion_de_escala() + ".")
-    c5.metric("Tokens salida", f"{uso.get('salida', 0):,}".replace(",", "."))
+    c5.metric("Tokens", f"{uso.get('salida', 0):,}".replace(",", "."), border=True,
+              help="Tokens de salida que generó el modelo en este análisis (0 si el resultado vino de la demo o de la caché).")
 
-    for aviso in st.session_state.get("avisos", []):
-        st.warning(aviso, icon=":material/warning:")
+    avisos = st.session_state.get("avisos", [])
+    if avisos:
+        with st.expander(f"Avisos para revisar ({len(avisos)})", expanded=True, icon=":material/warning:"):
+            for aviso in avisos:
+                st.warning(aviso, icon=":material/warning:")
 
     with st.expander(f"Ambigüedades: preguntas para el equipo ({len(resultado.get('ambiguedades', []))})", expanded=True):
         if resultado.get("ambiguedades"):
@@ -278,36 +283,36 @@ if resultado:
             st.write(caso["criterio_relacionado"] or "—")
 
     # ---------------------------------------------------------------- exportar
-    st.subheader("Exportar")
-    revisado = st.checkbox(
-        "Revisé los casos y me hago responsable de lo que se exporta",
-        key=f"revisado_{st.session_state.get('generacion', 0)}",
-    )
-    if revisado and casos_revisados:
-        excel = a_excel(resultado, casos_revisados, st.session_state.get("nombre", ""))
-        st.download_button(
-            "Descargar Excel", icon=":material/download:", data=excel, file_name=nombre_archivo(st.session_state.get("nombre", "")),
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary",
+    st.subheader("Exportar", anchor=False)
+    with st.container(border=True):
+        revisado = st.checkbox(
+            "Revisé los casos y me hago responsable de lo que se exporta",
+            key=f"revisado_{st.session_state.get('generacion', 0)}",
         )
-        st.caption("Otros formatos para tu equipo (los CSV de Jira y Xray no se probaron contra una instalación real: "
-                   "revisa el mapeo de columnas al importar).")
-        nombre = st.session_state.get("nombre", "")
-        c_gherkin, c_jira, c_xray = st.columns(3)
-        c_gherkin.download_button(
-            "Gherkin (.feature)", icon=":material/description:", width="stretch",
-            data=a_gherkin(resultado, casos_revisados, nombre).encode("utf-8"),
-            file_name=nombre_archivo(nombre, "feature", "casos"), mime="text/plain",
-            help="Escenarios Dado / Cuando / Entonces en español, para equipos que usan BDD.",
-        )
-        c_jira.download_button(
-            "CSV para Jira", icon=":material/table:", width="stretch", data=a_csv_jira(casos_revisados),
-            file_name=nombre_archivo(nombre, "csv", "jira"), mime="text/csv",
-            help="Un caso por fila, como incidencias de tipo Test.",
-        )
-        c_xray.download_button(
-            "CSV para Xray", icon=":material/table:", width="stretch", data=a_csv_xray(casos_revisados),
-            file_name=nombre_archivo(nombre, "csv", "xray"), mime="text/csv",
-            help="Pruebas manuales con una fila por paso.",
-        )
-    else:
-        st.button("Descargar Excel", icon=":material/download:", disabled=True, help="Marca la casilla de revisión (y deja al menos un caso).")
+        if revisado and casos_revisados:
+            excel = a_excel(resultado, casos_revisados, st.session_state.get("nombre", ""))
+            nombre = st.session_state.get("nombre", "")
+            c_excel, c_gherkin, c_jira, c_xray = st.columns(4)
+            c_excel.download_button(
+                "Descargar Excel", icon=":material/download:", data=excel, file_name=nombre_archivo(nombre), width="stretch",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary",
+            )
+            c_gherkin.download_button(
+                "Gherkin (.feature)", icon=":material/description:", width="stretch",
+                data=a_gherkin(resultado, casos_revisados, nombre).encode("utf-8"),
+                file_name=nombre_archivo(nombre, "feature", "casos"), mime="text/plain",
+                help="Escenarios Dado / Cuando / Entonces en español, para equipos que usan BDD.",
+            )
+            c_jira.download_button(
+                "CSV para Jira", icon=":material/table:", width="stretch", data=a_csv_jira(casos_revisados),
+                file_name=nombre_archivo(nombre, "csv", "jira"), mime="text/csv",
+                help="Un caso por fila, como incidencias de tipo Test.",
+            )
+            c_xray.download_button(
+                "CSV para Xray", icon=":material/table:", width="stretch", data=a_csv_xray(casos_revisados),
+                file_name=nombre_archivo(nombre, "csv", "xray"), mime="text/csv",
+                help="Pruebas manuales con una fila por paso.",
+            )
+            st.caption("Los CSV de Jira y Xray no se probaron contra una instalación real: revisa el mapeo de columnas al importar.")
+        else:
+            st.button("Descargar Excel", icon=":material/download:", disabled=True, help="Marca la casilla de revisión (y deja al menos un caso).")
