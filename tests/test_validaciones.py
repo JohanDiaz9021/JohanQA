@@ -113,13 +113,13 @@ def test_la_ia_clasifica_y_el_codigo_asigna_los_minutos():
     resultado = {"capa": "api", "campos": [], "casos": [
         {"id": "A", "complejidad": "facil"}, {"id": "B", "complejidad": "media"}, {"id": "C", "complejidad": "compleja"}, {"id": "D", "complejidad": "rara"}]}
     casos = q.combinar_casos(resultado, "completo")["casos"]
-    assert [c.get("tiempo_estimado_min") for c in casos] == [18, 38, 60, None]
-    assert [(c.get("tiempo_min"), c.get("tiempo_max")) for c in casos] == [(15, 20), (35, 40), (60, 60), (None, None)]
+    assert [c.get("tiempo_estimado_min") for c in casos] == [7, 11, 38, None]
+    assert [(c.get("tiempo_min"), c.get("tiempo_max")) for c in casos] == [(5, 8), (10, 12), (35, 40), (None, None)]
 
 
 def test_el_rango_total_suma_minimos_y_maximos_y_el_total_usa_el_punto_medio():
     casos = [{"origen": "ia", "complejidad": "facil"}, {"origen": "ia", "complejidad": "media"}, {"origen": "plantilla", "complejidad": "facil"}]
-    assert q.rango_total(casos) == (55, 70) and q.tiempo_total(casos) == 63        # (15+35+5, 20+40+10); punto medio redondeado hacia arriba
+    assert q.rango_total(casos) == (20, 28) and q.tiempo_total(casos) == 24        # (5+10+5, 8+12+8); punto medio
 
 
 def test_un_resultado_antiguo_con_un_solo_numero_cuenta_como_rango_de_un_valor():
@@ -130,7 +130,7 @@ def test_un_resultado_antiguo_con_un_solo_numero_cuenta_como_rango_de_un_valor()
 def test_la_escala_vigente_manda_sobre_los_minutos_guardados_en_un_resultado_viejo():
     """Los resultados de la demo se guardaron con la escala anterior: al mostrarlos se recalculan con la actual."""
     caso = {"origen": "ia", "complejidad": "facil", "tiempo_estimado_min": 15}
-    assert q.rango_de_caso(caso) == (15, 20) and q.tiempo_total([caso]) == 18
+    assert q.rango_de_caso(caso) == (5, 8) and q.tiempo_total([caso]) == 7
 
 
 @pytest.mark.parametrize("rango, texto", [((0, 0), "0 min"), ((45, 45), "45 min"), ((60, 90), "1 h – 1 h 30 min"), ((375, 540), "6 h 15 min – 9 h")])
@@ -140,13 +140,13 @@ def test_rango_a_texto(rango, texto):
 
 def test_la_descripcion_de_la_escala_la_marca_como_provisional():
     texto = q.descripcion_de_escala()
-    assert "fácil 15–20 min" in texto and "media 35–40 min" in texto and "compleja 60 min" in texto
+    assert "fácil 5–8 min" in texto and "media 10–12 min" in texto and "compleja 35–40 min" in texto
     assert "casos de plantilla" in texto and "PROVISIONAL" in texto
 
 
 def test_asignar_tiempos_recalcula_los_tres_valores_y_deja_igual_lo_que_no_tiene_complejidad():
     casos = q.asignar_tiempos([{"origen": "ia", "complejidad": "media"}, {"origen": "ia", "titulo": "sin complejidad"}])
-    assert (casos[0]["tiempo_min"], casos[0]["tiempo_max"], casos[0]["tiempo_estimado_min"]) == (35, 40, 38)
+    assert (casos[0]["tiempo_min"], casos[0]["tiempo_max"], casos[0]["tiempo_estimado_min"]) == (10, 12, 11)
     assert "tiempo_min" not in casos[1]
 
 

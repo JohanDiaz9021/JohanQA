@@ -15,12 +15,15 @@ VER_SPEC = "si la historia no define esta regla, registrarlo como ambigüedad"
 
 # Escala de tiempo de ejecución manual, en minutos (mínimo, máximo) por nivel de complejidad.
 #   Fácil: una validación simple. Media: varios pasos o verificaciones. Compleja: seguridad, concurrencia o esperas.
-# PROVISIONAL: son valores de trabajo, todavía sin medir con cronómetro. Cambiarlos aquí cambia todo el sistema.
+# PROVISIONAL: calibrada con una muestra pequeña. Cambiarla aquí cambia todo el sistema.
+#   IA: 6 casos cronometrados por UNA persona (2 fáciles: 8 y 5 min; 2 medios: 10 y 10; 2 complejos: 35 y 40; los complejos
+#   los propuso el asistente porque el agente aún no ha generado ninguno). Plantillas: estimación de esa persona
+#   (5 a 10 min según la dificultad), NO cronometrada. Registro y límites en BITACORA.md.
 ESCALA_PROVISIONAL = True
-RANGO_POR_COMPLEJIDAD = {"facil": (15, 20), "media": (35, 40), "compleja": (60, 60)}
-# Los casos de plantilla son validaciones repetidas sobre la misma pantalla: se prepara una vez y se prueban en lote,
-# así que cuestan menos que un caso equivalente escrito por la IA (suposición a confirmar con el cronómetro).
-RANGO_PLANTILLA = {"facil": (5, 10), "media": (10, 15), "compleja": (20, 30)}
+NOTA_ESCALA = "Escala PROVISIONAL: 6 casos cronometrados por una persona (IA) y una estimación para las plantillas"
+RANGO_POR_COMPLEJIDAD = {"facil": (5, 8), "media": (10, 12), "compleja": (35, 40)}
+# Los casos de plantilla son validaciones repetidas sobre la misma pantalla y nunca cuestan más que el equivalente de la IA.
+RANGO_PLANTILLA = {"facil": (5, 8), "media": (8, 10), "compleja": (10, 10)}
 
 
 def tiempos_de_caso(caso: dict) -> dict:

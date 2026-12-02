@@ -64,7 +64,7 @@ flowchart LR
 | Ambigüedades | **Punto débil medido** | 52 % en la misma medición parcial. Hay un experimento diseñado para mejorarlo, **pendiente de ejecutar**. |
 | Evaluador | Construido y calibrado | 15 historias, 173 ítems esperados. Un resultado ajeno puntúa ~16 % (el "piso" de las palabras clave). La medición completa está pendiente por la cuota de la API. |
 | Agente de pruebas | Construido y calibrado | Con suites escritas a mano, el banco detecta 5 de 5, 0 de 5 y 2 de 5 errores sembrados, como debe. Con Gemini 2.5 Flash (una sola corrida) detectó **4 de 5** y escribió un 14 % de pruebas inválidas; la primera corrida dio 0 de 5 por un defecto de mi prompt, ya corregido (ver `BITACORA.md`, experimento 9). |
-| Tiempos de ejecución | **Provisional** | Rangos de trabajo, todavía sin medir con cronómetro. |
+| Tiempos de ejecución | **Provisional, calibrado con una muestra pequeña** | 6 casos cronometrados por una persona (2 por nivel); las plantillas son una estimación, no se cronometraron. |
 | Exportación | Excel, Gherkin, CSV Jira y Xray | Los CSV de Jira y Xray **no se probaron contra una instalación real**. |
 | Calidad del código | Más de 260 pruebas y CI en verde | Verificado también en un clon limpio. |
 
@@ -166,21 +166,23 @@ asistente de importación antes de cargar muchos casos.
 ### Tiempo estimado de ejecución
 
 Cada caso se clasifica en **complejidad** y el código convierte el nivel en un **rango de minutos** con una escala
-(`RANGO_POR_COMPLEJIDAD` en `plantillas.py`). El total se muestra como rango ("entre 6 h 15 min y 9 h"), porque
+(`RANGO_POR_COMPLEJIDAD` en `plantillas.py`). El total se muestra como rango ("entre 3 h 29 min y 4 h 56 min"), porque
 un número exacto aparentaría saber más de lo que sabemos:
 
 | Complejidad | Rango | Ejemplo |
 |---|---|---|
-| fácil | 15 a 20 min | una validación simple: un campo, un mensaje, una respuesta |
-| media | 35 a 40 min | flujo de varios pasos, varias precondiciones o verificaciones |
-| compleja | 60 min | seguridad, concurrencia, integración o esperas largas |
-| *plantilla, en lote* | 5 a 10 min (fácil) · 10 a 15 min (media) | validaciones repetidas sobre la misma pantalla: se prepara una vez y se prueban en serie |
+| fácil | 5 a 8 min | una validación simple: un campo, un mensaje, una respuesta |
+| media | 10 a 12 min | flujo de varios pasos, varias precondiciones o verificaciones |
+| compleja | 35 a 40 min | seguridad, concurrencia, integración o esperas largas |
+| *plantilla, en lote* | 5 a 8 min (fácil) · 8 a 10 min (media) | validaciones repetidas sobre la misma pantalla: se prepara una vez y se prueban en serie |
 
-**Es una escala provisional, todavía sin medir con cronómetro.** Los rangos de la IA salen de una propuesta de
-trabajo y los de las plantillas son una suposición (que ir en lote abarata cada caso). Para calibrarla, mide con
-cronómetro unos 6 casos reales (preparar, ejecutar y documentar) y ajusta `RANGO_POR_COMPLEJIDAD` y
-`RANGO_PLANTILLA`: cambiar esos valores actualiza la interfaz, el Excel y los reportes. Mientras tanto la interfaz y
-el Excel la marcan como provisional.
+**Es una escala provisional, calibrada con una muestra pequeña.** Los rangos de la IA salen de 6 casos cronometrados por
+una sola persona (2 fáciles de 8 y 5 min, 2 medios de 10 y 10, 2 complejos de 35 y 40), cada uno ejecutado una vez, en un sistema
+que no es el de la historia. Los dos complejos los propuso el asistente porque el agente aún no ha generado ninguno. Los de
+plantilla (5 a 10 min según la dificultad) son una estimación de esa persona, no se cronometraron. La primera escala
+(15, 30 y 60) era entre 1,5 y 3,5 veces mayor que lo medido. Los valores viven en `RANGO_POR_COMPLEJIDAD` y `RANGO_PLANTILLA`
+(`plantillas.py`); cambiarlos actualiza la interfaz, el Excel y los reportes, y la interfaz y el Excel la marcan como
+provisional. Con 2 mediciones por nivel es una orientación, no una estadística.
 
 La IA solo clasifica (no inventa minutos). En la interfaz la complejidad se edita en la tabla y el total se
 recalcula en vivo; el Excel trae las columnas de tiempo mínimo y máximo, un total con fórmula para cada una y, en el
@@ -278,8 +280,8 @@ fallos, y existe una prueba que falla si algún archivo necesario queda oculto p
   cada historia y muestra rangos.
 - La regla que avisa de datos inventados solo cubre rutas, nombres de archivo y cifras con unidad; no
   detecta todos los inventos.
-- Los tiempos son una estimación provisional para planificar, mostrada como rango y todavía sin medir con
-  cronómetro. Con el modo híbrido una historia puede sumar muchas horas porque genera muchos casos.
+- Los tiempos son una estimación provisional para planificar, mostrada como rango y calibrada solo con
+  6 casos cronometrados por una persona. Con el modo híbrido una historia puede sumar muchas horas porque genera muchos casos.
 - El evaluador puntúa por palabras clave: puede no reconocer un sinónimo.
 
 **Privacidad y datos**

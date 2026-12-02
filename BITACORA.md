@@ -75,7 +75,26 @@ Los tokens de "salida" de Gemini incluyen su pensamiento interno. Casi todo el g
 - **Qué NO está validado:** ni los rangos de la IA ni la suposición de las plantillas se han medido. La decisión de
   usar rangos y plantillas más baratas la tomó el autor del proyecto y la suposición del descuento por lote es mía.
 - **Siguiente paso:** cronometrar unos 6 casos reales (2 fáciles, 2 medios, 1 complejo y un lote de 4 validaciones del
-  mismo campo), anotar los tiempos aquí y ajustar los rangos con esos datos.
+  mismo campo), anotar los tiempos aquí y ajustar los rangos con esos datos. (Hecho: ver el cambio siguiente.)
+
+## Cambio · Escala de tiempos calibrada con una muestra pequeña (2026-12-02)
+- **Qué se midió:** una persona (la autora del proyecto, QA junior) cronometró 6 casos de la historia de registro de
+  usuario, una ejecución cada uno, contando preparar datos, ejecutar y anotar el resultado: fáciles CP-003 8 min y CP-008
+  5 min; medios CP-006 10 min y CP-007 10 min; complejos 35 min (registro simultáneo con el mismo correo) y 40 min
+  (registro con confirmación por correo). Los dos complejos los propuse yo porque el agente nunca los ha generado: en
+  las 5 historias de la demo no hay ni un caso clasificado como complejo.
+- **Resultado:** la escala anterior (15 a 20, 35 a 40, 60) estaba entre 1,5 y 3,5 veces por encima, sobre todo en los
+  niveles bajos. Nueva escala: fácil 5 a 8, media 10 a 12, compleja 35 a 40. Se ensanchó la media de 10 a 12 para no
+  aparentar precisión con dos datos iguales.
+- **Plantillas:** NO se cronometraron. Una primera respuesta de 30 min para dos casos de plantilla resultó ser una
+  lectura equivocada del enunciado; la corrección fue una estimación de 5 a 10 min según la dificultad, que se fijó como
+  fácil 5 a 8, media 8 a 10, compleja 10. La regla del código pasó de «el máximo de la plantilla no supera el mínimo de la
+  IA» a «no supera el máximo de la IA del mismo nivel», porque con la escala medida los rangos se solapan.
+- **Efecto sobre los mismos datos:** registro de usuario de 6 h 15 min – 9 h a 3 h 29 min – 4 h 56 min; las 5 historias de
+  24 h 20 min – 33 h 45 min a 12 h 22 min – 17 h 14 min. Casi todo el efecto viene de bajar fácil y media.
+- **Límites:** una persona, 6 casos, una ejecución cada uno, sin repetir; un sistema distinto al de la historia; los
+  complejos son casos hipotéticos; las plantillas son estimación. La etiqueta sigue siendo PROVISIONAL, ahora con la nota
+  de que está calibrada con una muestra pequeña. Para quitarla haría falta medir casos reales de más personas y repetir.
 
 ## Cambio · Tiempo estimado por caso (pendiente de medir con el modelo real)
 - **Cambio:** cada caso lleva `complejidad` (fácil, media o compleja). La IA solo clasifica y el código asigna los

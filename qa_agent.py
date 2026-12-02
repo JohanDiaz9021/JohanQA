@@ -22,7 +22,7 @@ from pathlib import Path
 
 import cache_resultados
 from exportar_formatos import a_gherkin
-from plantillas import ESCALA_PROVISIONAL, RANGO_PLANTILLA, RANGO_POR_COMPLEJIDAD, tiempos_de_caso
+from plantillas import ESCALA_PROVISIONAL, NOTA_ESCALA, RANGO_PLANTILLA, RANGO_POR_COMPLEJIDAD, tiempos_de_caso
 
 BASE_DIR = Path(__file__).parent
 
@@ -490,7 +490,7 @@ def descripcion_de_escala() -> str:
     nombres = {"facil": "fácil", "media": "media", "compleja": "compleja"}
     base = ", ".join(f"{nombres[k]} {r(*v)}" for k, v in RANGO_POR_COMPLEJIDAD.items())
     plantilla = ", ".join(f"{nombres[k]} {r(*v)}" for k, v in RANGO_PLANTILLA.items() if k != "compleja")
-    return f"{base}; casos de plantilla (en lote): {plantilla}" + (". Escala PROVISIONAL, sin medir con cronómetro" if ESCALA_PROVISIONAL else "")
+    return f"{base}; casos de plantilla (en lote): {plantilla}" + (f". {NOTA_ESCALA}" if ESCALA_PROVISIONAL else "")
 
 
 def asignar_tiempos(casos: list[dict]) -> list[dict]:

@@ -229,7 +229,8 @@ if resultado:
         + (f" · **tiempo estimado de ejecución: {q.rango_a_texto(rango_revisado)}**" if rango_revisado[1] else "")
     )
     if rango_revisado[1] and q.ESCALA_PROVISIONAL:
-        st.caption("Escala provisional, todavía sin medir con cronómetro: pasa el cursor sobre «Complejidad» para ver los valores.")
+        st.caption("Escala provisional, calibrada con una muestra pequeña (6 casos cronometrados por una persona): "
+                   "pasa el cursor sobre «Complejidad» para ver los valores.")
 
     # ---------------------------------------------------------------- caso completo
     st.subheader("Ver un caso completo")

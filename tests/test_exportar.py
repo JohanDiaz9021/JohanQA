@@ -43,7 +43,7 @@ def test_los_pasos_salen_numerados(libro):
 def test_el_tiempo_sale_como_rango_numerico_con_un_total_por_formula_para_cada_extremo(libro):
     h = libro["Casos"]
     encabezado = [c.value for c in h[1]]
-    for nombre, esperado in (("Tiempo mín (min)", [15, 35, 60]), ("Tiempo máx (min)", [20, 40, 60])):    # fácil, media y compleja
+    for nombre, esperado in (("Tiempo mín (min)", [5, 10, 35]), ("Tiempo máx (min)", [8, 12, 40])):    # fácil, media y compleja
         col = encabezado.index(nombre) + 1
         letra = h.cell(1, col).column_letter
         assert [h.cell(r, col).value for r in (2, 3, 4)] == esperado
@@ -54,15 +54,15 @@ def test_los_casos_de_plantilla_cuestan_menos_en_el_excel(resultado_basico):
     libro = load_workbook(io.BytesIO(a_excel(resultado_basico, [hacer_caso("CG-001", origen="plantilla", complejidad="facil")], "x")))
     h = libro["Casos"]
     encabezado = [c.value for c in h[1]]
-    assert (h.cell(2, encabezado.index("Tiempo mín (min)") + 1).value, h.cell(2, encabezado.index("Tiempo máx (min)") + 1).value) == (5, 10)
+    assert (h.cell(2, encabezado.index("Tiempo mín (min)") + 1).value, h.cell(2, encabezado.index("Tiempo máx (min)") + 1).value) == (5, 8)
 
 
 def test_el_resumen_trae_el_tiempo_total_y_el_margen(libro):
     filas = {libro["Resumen"].cell(r, 1).value: libro["Resumen"].cell(r, 2).value for r in range(1, 15)}
     assert filas["Casos incluidos"] == 3
-    assert filas["Tiempo estimado de ejecución"].startswith("1 h 50 min – 2 h (110–120 min)")
-    assert "PROVISIONAL" in filas["Tiempo estimado de ejecución"] and "fácil 15–20 min" in filas["Tiempo estimado de ejecución"]
-    assert "Con margen del 25 %" in filas and filas["Con margen del 25 %"].startswith("2 h 18 min – 2 h 30 min")
+    assert filas["Tiempo estimado de ejecución"].startswith("50 min – 1 h (50–60 min)")
+    assert "PROVISIONAL" in filas["Tiempo estimado de ejecución"] and "fácil 5–8 min" in filas["Tiempo estimado de ejecución"]
+    assert "Con margen del 25 %" in filas and filas["Con margen del 25 %"].startswith("1 h 2 min – 1 h 15 min")
 
 
 def test_ambiguedades_y_supuestos_se_exportan(libro):

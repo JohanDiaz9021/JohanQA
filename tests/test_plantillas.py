@@ -58,9 +58,9 @@ def test_todas_las_plantillas_tienen_complejidad_y_tiempo_valido():
 
 
 def test_la_escala_provisional_es_la_acordada():
-    assert P.RANGO_POR_COMPLEJIDAD == {"facil": (15, 20), "media": (35, 40), "compleja": (60, 60)}
-    assert P.RANGO_PLANTILLA == {"facil": (5, 10), "media": (10, 15), "compleja": (20, 30)}
-    assert P.ESCALA_PROVISIONAL is True                                 # sigue siendo una escala sin medir con cronómetro
+    assert P.RANGO_POR_COMPLEJIDAD == {"facil": (5, 8), "media": (10, 12), "compleja": (35, 40)}
+    assert P.RANGO_PLANTILLA == {"facil": (5, 8), "media": (8, 10), "compleja": (10, 10)}
+    assert P.ESCALA_PROVISIONAL is True                                 # calibrada con una muestra pequeña (6 casos, una persona)
 
 
 def test_cada_caso_de_plantilla_lleva_su_rango_y_su_punto_medio():
@@ -71,17 +71,17 @@ def test_cada_caso_de_plantilla_lleva_su_rango_y_su_punto_medio():
 
 
 def test_un_caso_de_plantilla_nunca_cuesta_mas_que_uno_equivalente_de_la_ia():
-    """Las plantillas van en lote sobre la misma pantalla: su máximo no puede pasar del mínimo de la IA del mismo nivel."""
-    for nivel in ("facil", "media"):
-        assert P.RANGO_PLANTILLA[nivel][1] <= P.RANGO_POR_COMPLEJIDAD[nivel][0]
+    """Las plantillas van en lote sobre la misma pantalla: su máximo no puede pasar del máximo de la IA del mismo nivel."""
+    for nivel in ("facil", "media", "compleja"):
+        assert P.RANGO_PLANTILLA[nivel][1] <= P.RANGO_POR_COMPLEJIDAD[nivel][1]
 
 
 @pytest.mark.parametrize("caso, esperado", [
-    ({"origen": "ia", "complejidad": "facil"}, {"tiempo_min": 15, "tiempo_max": 20, "tiempo_estimado_min": 18}),
-    ({"origen": "ia", "complejidad": "media"}, {"tiempo_min": 35, "tiempo_max": 40, "tiempo_estimado_min": 38}),
-    ({"origen": "ia", "complejidad": "compleja"}, {"tiempo_min": 60, "tiempo_max": 60, "tiempo_estimado_min": 60}),
-    ({"origen": "plantilla", "complejidad": "facil"}, {"tiempo_min": 5, "tiempo_max": 10, "tiempo_estimado_min": 8}),
-    ({"origen": "manual", "complejidad": "media"}, {"tiempo_min": 35, "tiempo_max": 40, "tiempo_estimado_min": 38}),   # lo escrito a mano usa la escala normal
+    ({"origen": "ia", "complejidad": "facil"}, {"tiempo_min": 5, "tiempo_max": 8, "tiempo_estimado_min": 7}),
+    ({"origen": "ia", "complejidad": "media"}, {"tiempo_min": 10, "tiempo_max": 12, "tiempo_estimado_min": 11}),
+    ({"origen": "ia", "complejidad": "compleja"}, {"tiempo_min": 35, "tiempo_max": 40, "tiempo_estimado_min": 38}),
+    ({"origen": "plantilla", "complejidad": "facil"}, {"tiempo_min": 5, "tiempo_max": 8, "tiempo_estimado_min": 7}),
+    ({"origen": "manual", "complejidad": "media"}, {"tiempo_min": 10, "tiempo_max": 12, "tiempo_estimado_min": 11}),   # lo escrito a mano usa la escala normal
     ({"origen": "ia", "complejidad": "rara"}, {}),
     ({"origen": "ia"}, {}),
 ])

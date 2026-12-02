@@ -41,7 +41,7 @@ def test_genera_y_muestra_resumen_metricas_ambiguedades_y_avisos(monkeypatch):
     assert not at.exception and not at.error
     metricas = {m.label: m.value for m in at.metric}
     assert metricas["Casos propuestos"] == "3" and metricas["Ambigüedades"] == "2"
-    assert metricas["Tiempo estimado"] == "1 h 50 min – 2 h"
+    assert metricas["Tiempo estimado"] == "50 min – 1 h"
     assert any("posible dato inventado" in w.value for w in at.warning)          # el caso con "99 segundos"
     textos = " ".join(m.value for m in at.markdown)
     assert "¿Primera pregunta?" in textos and "¿Segunda pregunta?" in textos
