@@ -63,7 +63,7 @@ flowchart LR
 | Casos de prueba | Funciona | 5 resultados reales en la demo. Medición **parcial** (5 historias, 1 corrida): cubre el 95 % de los casos esperados. |
 | Ambigüedades | **Punto débil medido** | 52 % en la misma medición parcial. Hay un experimento diseñado para mejorarlo, **pendiente de ejecutar**. |
 | Evaluador | Construido y calibrado | 15 historias, 173 ítems esperados. Un resultado ajeno puntúa ~16 % (el "piso" de las palabras clave). La medición completa está pendiente por la cuota de la API. |
-| Agente de pruebas | Construido y calibrado | Con suites escritas a mano, el banco detecta 5 de 5, 0 de 5 y 2 de 5 errores sembrados, como debe. **Falta medirlo con el modelo real.** |
+| Agente de pruebas | Construido y calibrado | Con suites escritas a mano, el banco detecta 5 de 5, 0 de 5 y 2 de 5 errores sembrados, como debe. Con Gemini 2.5 Flash (una sola corrida) detectó **4 de 5** y escribió un 14 % de pruebas inválidas; la primera corrida dio 0 de 5 por un defecto de mi prompt, ya corregido (ver `BITACORA.md`, experimento 9). |
 | Tiempos de ejecución | **Provisional** | Rangos de trabajo, todavía sin medir con cronómetro. |
 | Exportación | Excel, Gherkin, CSV Jira y Xray | Los CSV de Jira y Xray **no se probaron contra una instalación real**. |
 | Calidad del código | Más de 260 pruebas y CI en verde | Verificado también en un clon limpio. |

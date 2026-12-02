@@ -135,7 +135,7 @@ Los tokens de "salida" de Gemini incluyen su pensamiento interno. Casi todo el g
 - **Limitaciones previstas:** 3 repeticiones dan una estimación, no una certeza; las palabras clave del evaluador pueden
   subestimar sinónimos; y la capa gratuita de Gemini (20 solicitudes por día) no permite hacer esto sin facturación.
 
-## Experimento 9 · Agente de pruebas con errores sembrados (primera medición real hecha: 0/5 por un defecto mío, corregido; falta repetirla limpia)
+## Experimento 9 · Agente de pruebas con errores sembrados (medición real limpia: 4 de 5 detectados y 14 % de pruebas inválidas; una sola corrida)
 - **Qué se construyó:** `agente_pruebas.py`, que toma casos de API del agente QA y el contrato OpenAPI, pide al modelo el
   código `pytest`, lo revisa estáticamente, lo ejecuta aislado y mide cuántos de 5 errores sembrados detecta
   (`demo_bugs/`, historia de transferencias). El detector no usa IA: una prueba detecta un error si pasa en la versión
@@ -160,7 +160,20 @@ Los tokens de "salida" de Gemini incluyen su pensamiento interno. Casi todo el g
 - **Por qué esto NO cuenta todavía como resultado:** la corrección la hice después de ver el fallo y la apliqué al mismo
   código; es un diagnóstico, no una medición limpia. Además el criterio (≥3/5, ≤20 % inválidas) se fijó antes de saber
   que el sistema tenía este defecto. La medición válida es una generación NUEVA con el sistema ya corregido.
-- **Pendiente:** generar de nuevo (2 solicitudes) y anotar el resultado aquí, sea bueno o malo.
+- **Medición limpia (2026-12-02, gemini-2.5-flash, generación nueva con el sistema corregido, 1 corrida):**
+  **4 de 5** errores detectados (B1, B3, B4, B5; falla B2) y **4 de 29 pruebas inválidas (14 %)**, 24 válidas y 1
+  omitida. Criterio fijado antes: ≥3/5 y ≤20 % inválidas. **Cumplido.**
+- **Qué falló y por qué:** B2 (límite diario acumulado) no se detectó porque su prueba (`test_cp_006`) usaba importes
+  que no alcanzan el límite y esperaba 422 donde la API correcta responde 201. Las otras inválidas esperaban cosas que
+  el contrato no define (400/422 con una cuenta vacía, donde la API responde 404; rechazar transferir a la misma
+  cuenta). Es decir, son vacíos del contrato y de los casos de entrada, no sintaxis rota.
+- **Hallazgo sobre los informes de defectos:** el defecto nº 4 del informe atribuye a «límite diario» lo que en
+  realidad es B4 (no se puede transferir el saldo exacto): la prueba `test_cp_005_monto_maximo_diario` lo detectó por
+  accidente y el modelo explicó una causa que no es. La detección es objetiva y vale; la causa redactada es una
+  hipótesis, y aquí fue errónea. Los informes necesitan revisión humana.
+- **Límites:** una sola corrida (la variabilidad entre corridas no está medida), un solo modelo, errores sembrados por
+  el autor. No se debe leer «4 de 5» como una tasa estable.
+- **Pendiente:** repetir 2 o 3 veces para ver la variabilidad, y probar con otro modelo.
 
 ---
 
