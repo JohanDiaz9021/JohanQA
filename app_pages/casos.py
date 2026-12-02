@@ -79,13 +79,13 @@ with st.sidebar:
         "Modo demo (sin clave de API)", value=not any(os.getenv(c) for c in q.CLAVES.values()), key="modo_demo",
         help="Carga resultados reales ya guardados del agente. No llama a ninguna API ni gasta cuota.",
     )
-    proveedor = st.selectbox("Modelo", q.PROVEEDORES, disabled=modo_demo, key="proveedor", help="Gemini es la opción por defecto del proyecto.")
-    modo = st.selectbox(
-        "Modo", q.MODOS, disabled=modo_demo, key="modo_agente",
-        help="hibrido: la IA hace lo específico y el código los casos genéricos. completo: la IA hace todo.",
-    )
     pensamiento = None
     with st.expander("Opciones avanzadas", icon=":material/tune:"):
+        proveedor = st.selectbox("Modelo", q.PROVEEDORES, disabled=modo_demo, key="proveedor", help="Gemini es la opción por defecto del proyecto.")
+        modo = st.selectbox(
+            "Modo", q.MODOS, disabled=modo_demo, key="modo_agente",
+            help="hibrido: la IA hace lo específico y el código los casos genéricos. completo: la IA hace todo.",
+        )
         if proveedor == "gemini":
             opcion = st.selectbox(
                 "Pensamiento de Gemini", ["1024 (recomendado)", "Automático", "0 (sin pensar)"], disabled=modo_demo, key="pensamiento",
@@ -109,8 +109,8 @@ with st.sidebar:
 
 # ---------------------------------------------------------------- entrada
 pendiente = st.session_state.pop("_historia_pendiente", "")  # texto que mandó otra página
-st.title("Agente QA")
-st.caption("Pega una historia de usuario, revisa los casos que propone el agente y exporta a Excel.")
+st.title("De una historia a sus casos de prueba")
+st.caption("Pega una historia de usuario, revisa los casos que propone el agente y exporta a Excel, Gherkin, Jira o Xray.")
 
 if modo_demo:
     opciones_demo = demo_mod.listar()
@@ -199,131 +199,135 @@ if resultado:
             for aviso in avisos:
                 st.warning(aviso, icon=":material/warning:")
 
-    with st.expander(f"Ambigüedades: preguntas para el equipo ({len(resultado.get('ambiguedades', []))})", expanded=True):
-        if resultado.get("ambiguedades"):
-            for i, amb in enumerate(resultado["ambiguedades"], 1):
-                with st.container(border=True):
-                    st.markdown(f"**{i}. {amb.get('pregunta', '')}**")
-                    st.caption(f"Impacto si no se aclara: {amb.get('impacto', '')}")
-        else:
-            st.write("El agente no detectó ambigüedades.")
-    with st.expander(f"Supuestos usados ({len(resultado.get('supuestos', []))})"):
-        for s in resultado.get("supuestos", []):
-            st.markdown(f"- {s}")
-
-    st.subheader("Casos de prueba: revisa, edita y descarta")
-    st.caption(
-        "Haz doble clic en una celda para editarla. Desmarca «incluir» para descartar un caso. "
-        "Usa la fila vacía del final para agregar uno propio."
+    t_casos, t_amb, t_exp = st.tabs(
+        [":material/fact_check: Casos", f":material/help: Ambigüedades ({len(resultado.get('ambiguedades', []))})", ":material/download: Exportar"]
     )
-    # Al salir de la página, Streamlit borra el estado del editor y se perderían las ediciones. Se guarda la tabla editada
-    # en un estado que no es de widget y, al volver, el editor arranca desde esa copia con una clave nueva.
-    gen, version = st.session_state.get("generacion", 0), st.session_state.get("version_editor", 0)
-    if "tabla_editada" in st.session_state and f"editor_{gen}_{version}" not in st.session_state:
-        version += 1
-        st.session_state["version_editor"] = version
-        st.session_state["tabla"] = st.session_state["tabla_editada"]
-    editado = st.data_editor(
-        st.session_state["tabla"],
-        key=f"editor_{gen}_{version}",
-        num_rows="dynamic",
-        width="stretch",
-        hide_index=True,
-        column_config={
-            "incluir": st.column_config.CheckboxColumn("Incluir", width="small", default=True),
-            "id": st.column_config.TextColumn("ID", width="small", pinned=True),
-            "titulo": st.column_config.TextColumn("Título", width="large", pinned=True),
-            "tipo": st.column_config.SelectboxColumn("Tipo", options=q.TIPOS, width="medium"),
-            "capa": st.column_config.SelectboxColumn("Capa", options=["api", "web"], width="small"),
-            "prioridad": st.column_config.SelectboxColumn("Prioridad", options=["alta", "media", "baja"], width="medium"),
-            "precondiciones": st.column_config.TextColumn("Precondiciones"),
-            "pasos": st.column_config.TextColumn("Pasos (uno por línea)", width="large"),
-            "datos_prueba": st.column_config.TextColumn("Datos de prueba"),
-            "resultado_esperado": st.column_config.TextColumn("Resultado esperado", width="large"),
-            "criterio_relacionado": st.column_config.TextColumn("Criterio"),
-            "complejidad": st.column_config.SelectboxColumn(
-                "Complejidad", options=list(q.RANGO_POR_COMPLEJIDAD), width="medium", default="media",
-                help="Escala de ejecución manual de una persona: " + q.descripcion_de_escala() + ".",
-            ),
-            "origen": st.column_config.TextColumn("Origen", disabled=True, width="small"),
-        },
-    )
-    st.session_state["tabla_editada"] = editado
-    casos_revisados = tabla_a_casos(editado)
-    rango_revisado = q.rango_total(casos_revisados)
-    st.write(
-        f"**{len(casos_revisados)}** casos incluidos de {len(editado)}"
-        + (f" · **tiempo estimado de ejecución: {q.rango_a_texto(rango_revisado)}**" if rango_revisado[1] else "")
-    )
-    if rango_revisado[1] and q.ESCALA_PROVISIONAL:
-        st.caption("Escala provisional, calibrada con una muestra pequeña (6 casos cronometrados por una persona): "
-                   "pasa el cursor sobre «Complejidad» para ver los valores.")
-
-    # ---------------------------------------------------------------- caso completo
-    st.subheader("Ver un caso completo")
-    st.caption("Muestra el caso con todo su texto, tal como queda después de tus ediciones.")
-    todos = [c for c in tabla_a_casos(editado, solo_incluidos=False) if str(c["id"]).strip() or str(c["titulo"]).strip()]
-    if todos:
-        elegido = st.selectbox(
-            "Caso", range(len(todos)), key=f"detalle_{st.session_state.get('generacion', 0)}",
-            format_func=lambda i: f"{todos[i]['id']} · {todos[i]['titulo']}",
+    with t_amb:
+        with st.expander(f"Ambigüedades: preguntas para el equipo ({len(resultado.get('ambiguedades', []))})", expanded=True):
+            if resultado.get("ambiguedades"):
+                for i, amb in enumerate(resultado["ambiguedades"], 1):
+                    with st.container(border=True):
+                        st.markdown(f"**{i}. {amb.get('pregunta', '')}**")
+                        st.caption(f"Impacto si no se aclara: {amb.get('impacto', '')}")
+            else:
+                st.write("El agente no detectó ambigüedades.")
+        with st.expander(f"Supuestos usados ({len(resultado.get('supuestos', []))})"):
+            for s in resultado.get("supuestos", []):
+                st.markdown(f"- {s}")
+    with t_casos:
+        st.subheader("Casos de prueba: revisa, edita y descarta")
+        st.caption(
+            "Haz doble clic en una celda para editarla. Desmarca «incluir» para descartar un caso. "
+            "Usa la fila vacía del final para agregar uno propio."
         )
-        caso = todos[elegido]
+        # Al salir de la página, Streamlit borra el estado del editor y se perderían las ediciones. Se guarda la tabla editada
+        # en un estado que no es de widget y, al volver, el editor arranca desde esa copia con una clave nueva.
+        gen, version = st.session_state.get("generacion", 0), st.session_state.get("version_editor", 0)
+        if "tabla_editada" in st.session_state and f"editor_{gen}_{version}" not in st.session_state:
+            version += 1
+            st.session_state["version_editor"] = version
+            st.session_state["tabla"] = st.session_state["tabla_editada"]
+        editado = st.data_editor(
+            st.session_state["tabla"],
+            key=f"editor_{gen}_{version}",
+            num_rows="dynamic",
+            width="stretch",
+            hide_index=True,
+            column_config={
+                "incluir": st.column_config.CheckboxColumn("Incluir", width="small", default=True),
+                "id": st.column_config.TextColumn("ID", width="small", pinned=True),
+                "titulo": st.column_config.TextColumn("Título", width="large", pinned=True),
+                "tipo": st.column_config.SelectboxColumn("Tipo", options=q.TIPOS, width="medium"),
+                "capa": st.column_config.SelectboxColumn("Capa", options=["api", "web"], width="small"),
+                "prioridad": st.column_config.SelectboxColumn("Prioridad", options=["alta", "media", "baja"], width="medium"),
+                "precondiciones": st.column_config.TextColumn("Precondiciones"),
+                "pasos": st.column_config.TextColumn("Pasos (uno por línea)", width="large"),
+                "datos_prueba": st.column_config.TextColumn("Datos de prueba"),
+                "resultado_esperado": st.column_config.TextColumn("Resultado esperado", width="large"),
+                "criterio_relacionado": st.column_config.TextColumn("Criterio"),
+                "complejidad": st.column_config.SelectboxColumn(
+                    "Complejidad", options=list(q.RANGO_POR_COMPLEJIDAD), width="medium", default="media",
+                    help="Escala de ejecución manual de una persona: " + q.descripcion_de_escala() + ".",
+                ),
+                "origen": st.column_config.TextColumn("Origen", disabled=True, width="small"),
+            },
+        )
+        st.session_state["tabla_editada"] = editado
+        casos_revisados = tabla_a_casos(editado)
+        rango_revisado = q.rango_total(casos_revisados)
+        st.write(
+            f"**{len(casos_revisados)}** casos incluidos de {len(editado)}"
+            + (f" · **tiempo estimado de ejecución: {q.rango_a_texto(rango_revisado)}**" if rango_revisado[1] else "")
+        )
+        if rango_revisado[1] and q.ESCALA_PROVISIONAL:
+            st.caption("Escala provisional, calibrada con una muestra pequeña (6 casos cronometrados por una persona): "
+                       "pasa el cursor sobre «Complejidad» para ver los valores.")
+
+        # ---------------------------------------------------------------- caso completo
+        st.subheader("Ver un caso completo")
+        st.caption("Muestra el caso con todo su texto, tal como queda después de tus ediciones.")
+        todos = [c for c in tabla_a_casos(editado, solo_incluidos=False) if str(c["id"]).strip() or str(c["titulo"]).strip()]
+        if todos:
+            elegido = st.selectbox(
+                "Caso", range(len(todos)), key=f"detalle_{st.session_state.get('generacion', 0)}",
+                format_func=lambda i: f"{todos[i]['id']} · {todos[i]['titulo']}",
+            )
+            caso = todos[elegido]
+            with st.container(border=True):
+                st.markdown(f"#### {caso['id']} · {caso['titulo']}")
+                with st.container(horizontal=True):
+                    if caso["tipo"]:
+                        st.badge(str(caso["tipo"]), color="blue")
+                    if caso["prioridad"]:
+                        st.badge(f"prioridad {caso['prioridad']}", color=COLOR_PRIORIDAD.get(str(caso["prioridad"]), "gray"))
+                    if caso["capa"]:
+                        st.badge(str(caso["capa"]), color="gray")
+                    if caso["tiempo_max"]:
+                        st.badge(f"{caso['complejidad'] or 'sin clasificar'} · {q.rango_a_texto((caso['tiempo_min'], caso['tiempo_max']))}",
+                                 icon=":material/schedule:", color="gray")
+                    st.badge("plantilla" if caso["origen"] == "plantilla" else str(caso["origen"] or "manual"), color="violet")
+                st.markdown("**Precondiciones**")
+                st.write(caso["precondiciones"] or "—")
+                st.markdown("**Pasos**")
+                st.markdown(pasos_a_markdown(caso["pasos"]))
+                st.markdown("**Datos de prueba**")
+                st.code(str(caso["datos_prueba"]) or "—", language=None, wrap_lines=True)
+                st.markdown("**Resultado esperado**")
+                st.write(caso["resultado_esperado"] or "—")
+                st.markdown("**Criterio relacionado**")
+                st.write(caso["criterio_relacionado"] or "—")
+    with t_exp:
+        # ---------------------------------------------------------------- exportar
+        st.subheader("Exportar", anchor=False)
         with st.container(border=True):
-            st.markdown(f"#### {caso['id']} · {caso['titulo']}")
-            with st.container(horizontal=True):
-                if caso["tipo"]:
-                    st.badge(str(caso["tipo"]), color="blue")
-                if caso["prioridad"]:
-                    st.badge(f"prioridad {caso['prioridad']}", color=COLOR_PRIORIDAD.get(str(caso["prioridad"]), "gray"))
-                if caso["capa"]:
-                    st.badge(str(caso["capa"]), color="gray")
-                if caso["tiempo_max"]:
-                    st.badge(f"{caso['complejidad'] or 'sin clasificar'} · {q.rango_a_texto((caso['tiempo_min'], caso['tiempo_max']))}",
-                             icon=":material/schedule:", color="gray")
-                st.badge("plantilla" if caso["origen"] == "plantilla" else str(caso["origen"] or "manual"), color="violet")
-            st.markdown("**Precondiciones**")
-            st.write(caso["precondiciones"] or "—")
-            st.markdown("**Pasos**")
-            st.markdown(pasos_a_markdown(caso["pasos"]))
-            st.markdown("**Datos de prueba**")
-            st.code(str(caso["datos_prueba"]) or "—", language=None, wrap_lines=True)
-            st.markdown("**Resultado esperado**")
-            st.write(caso["resultado_esperado"] or "—")
-            st.markdown("**Criterio relacionado**")
-            st.write(caso["criterio_relacionado"] or "—")
-
-    # ---------------------------------------------------------------- exportar
-    st.subheader("Exportar", anchor=False)
-    with st.container(border=True):
-        revisado = st.checkbox(
-            "Revisé los casos y me hago responsable de lo que se exporta",
-            key=f"revisado_{st.session_state.get('generacion', 0)}",
-        )
-        if revisado and casos_revisados:
-            excel = a_excel(resultado, casos_revisados, st.session_state.get("nombre", ""))
-            nombre = st.session_state.get("nombre", "")
-            c_excel, c_gherkin, c_jira, c_xray = st.columns(4)
-            c_excel.download_button(
-                "Descargar Excel", icon=":material/download:", data=excel, file_name=nombre_archivo(nombre), width="stretch",
-                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary",
+            revisado = st.checkbox(
+                "Revisé los casos y me hago responsable de lo que se exporta",
+                key=f"revisado_{st.session_state.get('generacion', 0)}",
             )
-            c_gherkin.download_button(
-                "Gherkin (.feature)", icon=":material/description:", width="stretch",
-                data=a_gherkin(resultado, casos_revisados, nombre).encode("utf-8"),
-                file_name=nombre_archivo(nombre, "feature", "casos"), mime="text/plain",
-                help="Escenarios Dado / Cuando / Entonces en español, para equipos que usan BDD.",
-            )
-            c_jira.download_button(
-                "CSV para Jira", icon=":material/table:", width="stretch", data=a_csv_jira(casos_revisados),
-                file_name=nombre_archivo(nombre, "csv", "jira"), mime="text/csv",
-                help="Un caso por fila, como incidencias de tipo Test.",
-            )
-            c_xray.download_button(
-                "CSV para Xray", icon=":material/table:", width="stretch", data=a_csv_xray(casos_revisados),
-                file_name=nombre_archivo(nombre, "csv", "xray"), mime="text/csv",
-                help="Pruebas manuales con una fila por paso.",
-            )
-            st.caption("Los CSV de Jira y Xray no se probaron contra una instalación real: revisa el mapeo de columnas al importar.")
-        else:
-            st.button("Descargar Excel", icon=":material/download:", disabled=True, help="Marca la casilla de revisión (y deja al menos un caso).")
+            if revisado and casos_revisados:
+                excel = a_excel(resultado, casos_revisados, st.session_state.get("nombre", ""))
+                nombre = st.session_state.get("nombre", "")
+                c_excel, c_gherkin, c_jira, c_xray = st.columns(4)
+                c_excel.download_button(
+                    "Descargar Excel", icon=":material/download:", data=excel, file_name=nombre_archivo(nombre), width="stretch",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary",
+                )
+                c_gherkin.download_button(
+                    "Gherkin (.feature)", icon=":material/description:", width="stretch",
+                    data=a_gherkin(resultado, casos_revisados, nombre).encode("utf-8"),
+                    file_name=nombre_archivo(nombre, "feature", "casos"), mime="text/plain",
+                    help="Escenarios Dado / Cuando / Entonces en español, para equipos que usan BDD.",
+                )
+                c_jira.download_button(
+                    "CSV para Jira", icon=":material/table:", width="stretch", data=a_csv_jira(casos_revisados),
+                    file_name=nombre_archivo(nombre, "csv", "jira"), mime="text/csv",
+                    help="Un caso por fila, como incidencias de tipo Test.",
+                )
+                c_xray.download_button(
+                    "CSV para Xray", icon=":material/table:", width="stretch", data=a_csv_xray(casos_revisados),
+                    file_name=nombre_archivo(nombre, "csv", "xray"), mime="text/csv",
+                    help="Pruebas manuales con una fila por paso.",
+                )
+                st.caption("Los CSV de Jira y Xray no se probaron contra una instalación real: revisa el mapeo de columnas al importar.")
+            else:
+                st.button("Descargar Excel", icon=":material/download:", disabled=True, help="Marca la casilla de revisión (y deja al menos un caso).")

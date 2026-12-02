@@ -36,7 +36,7 @@ def tarjeta(columna, icono: str, titulo: str, descripcion: str, nota: str | None
 
 with centro:
     texto = st.text_area(
-        "Tu proyecto o tu historia", key="portada_texto", height=130, label_visibility="collapsed",
+        "Tu proyecto o tu historia", key="portada_texto", height=100, label_visibility="collapsed",
         placeholder="Ej.: «Como visitante quiero crear una cuenta…», o «Mi proyecto es un sistema de costos: "
                     "login, asignar un proyecto, registrar horas de trabajo…»",
     )

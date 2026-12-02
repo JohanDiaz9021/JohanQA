@@ -74,14 +74,14 @@ def test_revisar_y_exportar_solo_se_habilita_cuando_hay_casos_generados():
     at.switch_page(PORTADA).run()
     assert not boton(at, "Revisar y exportar").disabled
     boton(at, "Revisar y exportar").click().run()
-    assert titulo(at) == ["Agente QA"] and at.session_state["resultado"]
+    assert titulo(at) == ["De una historia a sus casos de prueba"] and at.session_state["resultado"]
 
 
 def test_el_texto_de_la_portada_llega_a_la_pagina_de_casos_como_historia_nueva():
     at = abrir_pagina(PORTADA)
     at.text_area(key="portada_texto").set_value("Como visitante quiero crear una cuenta").run()
     boton(at, "Historia → casos").click().run()
-    assert titulo(at) == ["Agente QA"] and not at.exception
+    assert titulo(at) == ["De una historia a sus casos de prueba"] and not at.exception
     assert at.text_area[0].value == "Como visitante quiero crear una cuenta"
     assert not at.button[0].disabled                      # ya se puede generar
 
@@ -89,7 +89,7 @@ def test_el_texto_de_la_portada_llega_a_la_pagina_de_casos_como_historia_nueva()
 def test_sin_texto_la_portada_lleva_a_casos_sin_historia():
     at = abrir_pagina(PORTADA)
     boton(at, "Historia → casos").click().run()
-    assert titulo(at) == ["Agente QA"] and at.text_area[0].value == ""
+    assert titulo(at) == ["De una historia a sus casos de prueba"] and at.text_area[0].value == ""
 
 
 def test_el_texto_de_la_portada_llega_a_generar_historias():
@@ -102,7 +102,7 @@ def test_el_texto_de_la_portada_llega_a_generar_historias():
 def test_ver_una_demo_activa_el_modo_demo_y_abre_los_ejemplos(sin_claves):
     at = abrir_pagina(PORTADA)
     boton(at, "Ver una demo").click().run()
-    assert titulo(at) == ["Agente QA"] and at.session_state["modo_demo"] is True
+    assert titulo(at) == ["De una historia a sus casos de prueba"] and at.session_state["modo_demo"] is True
     assert at.selectbox(key="origen_demo").options
 
 
@@ -210,7 +210,7 @@ def test_la_historia_aprobada_llega_al_agente_qa_en_su_formato(generador):
     at.text_area(key="hu_1_0_criterios").set_value("Se guardan las horas.\n2. Se informa si falla.").run()
     at.checkbox(key="hu_1_0_ok").check().run()
     boton(at, "Generar casos de esta historia").click().run()
-    assert titulo(at) == ["Agente QA"] and not at.exception
+    assert titulo(at) == ["De una historia a sus casos de prueba"] and not at.exception
     texto = at.text_area[0].value
     assert texto.startswith("# Registrar horas") and "**Como** colaborador" in texto
     assert "1. Se guardan las horas." in texto and "2. Se informa si falla." in texto    # numeración limpia, sin «2. 2.»

@@ -32,6 +32,9 @@ borderColor = "#2B3150"
 backgroundColor = "#141829"
 secondaryBackgroundColor = "#1D2236"
 
+[client]
+toolbarMode = "minimal"  # sin el botón Deploy: la persona usuaria no lo necesita
+
 [server]
 headless = true
 
