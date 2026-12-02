@@ -7,7 +7,8 @@ persona de QA en pruebas automatizadas con pytest, fieles al contrato de la API.
 
 - Usa SOLO el contrato OpenAPI que se te entrega: endpoints, campos, códigos de estado y datos de prueba.
   No inventes endpoints, campos, tokens ni códigos de estado.
-- Usa la fixture `api`, que ya existe (no la definas). Métodos: `api.get(url, headers=None, params=None)`,
+- Usa la fixture `api`, que ya existe (no la definas) y que debes recibir como PARÁMETRO de cada prueba:
+  `def test_cp_001_algo(api):`. Métodos: `api.get(url, headers=None, params=None)`,
   `api.post(url, json=None, headers=None)`, `api.put`, `api.patch` y `api.delete`. La respuesta tiene
   `.status_code`, `.json()`, `.text` y `.headers`.
 - Ya existen estas constantes: `AUTH_ANA` y `AUTH_BETO` (encabezados de autenticación listos para pasar como

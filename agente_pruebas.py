@@ -123,8 +123,29 @@ def limpiar_codigo(texto: str) -> str:
     return (coincidencia.group(1) if coincidencia else texto).strip("\n")
 
 
+def declarar_fixture_api(codigo: str) -> str:
+    """Si una prueba usa `api` pero no la declara como parámetro, se la añade (regla de código, sin IA).
+    Sin el parámetro, `api` es la función fixture y no el cliente: la prueba falla aunque la lógica sea correcta.
+    Es lo que pasó en la primera medición real (28 de 29 pruebas inválidas por este motivo)."""
+    try:
+        arbol = ast.parse(codigo)
+    except SyntaxError:
+        return codigo
+    lineas = codigo.split("\n")
+    for f in arbol.body:
+        if not (isinstance(f, ast.FunctionDef) and f.name.startswith("test_")):
+            continue
+        a = f.args
+        if a.args or a.posonlyargs or a.vararg or a.kwonlyargs or a.kwarg:
+            continue
+        if any(isinstance(n, ast.Name) and n.id == "api" for n in ast.walk(f)):
+            linea = lineas[f.lineno - 1]
+            lineas[f.lineno - 1] = re.sub(r"\(\s*\)", "(api)", linea, count=1)
+    return "\n".join(lineas)
+
+
 def armar_archivo(codigo: str) -> str:
-    return CABECERA + "\n" + codigo.strip("\n") + "\n"
+    return CABECERA + "\n" + declarar_fixture_api(codigo).strip("\n") + "\n"
 
 
 def id_de_caso(nombre_prueba: str) -> str | None:

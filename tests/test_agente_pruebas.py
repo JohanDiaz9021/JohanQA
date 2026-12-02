@@ -376,3 +376,17 @@ def test_llamar_json_elige_el_proveedor(monkeypatch):
     monkeypatch.setattr(q, "claude_json", lambda *a, **k: {"via": "claude"})
     assert q.llamar_json(None, "gemini", "s", "c", {})["via"] == "gemini"
     assert q.llamar_json(None, "claude", "s", "c", {})["via"] == "claude"
+
+
+def test_se_anade_el_parametro_api_cuando_el_modelo_lo_olvida():
+    """Caso real: Gemini escribió `def test_x():` usando `api`, y la prueba fallaba aunque su lógica fuera correcta."""
+    codigo = (
+        "def test_cp_001_a():\n    r = api.get('/x')\n    assert r.status_code == 200\n\n"
+        "def test_cp_002_b(api):\n    api.get('/y')\n\n"
+        "def test_cp_003_c():\n    assert 1 == 1\n"
+    )
+    resultado = A.declarar_fixture_api(codigo)
+    assert "def test_cp_001_a(api):" in resultado
+    assert "def test_cp_002_b(api):" in resultado and "(api, api)" not in resultado
+    assert "def test_cp_003_c():" in resultado          # no usa api: se deja igual
+    assert A.armar_archivo(codigo).count("def test_cp_001_a(api):") == 1

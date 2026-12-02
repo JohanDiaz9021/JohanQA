@@ -135,7 +135,7 @@ Los tokens de "salida" de Gemini incluyen su pensamiento interno. Casi todo el g
 - **Limitaciones previstas:** 3 repeticiones dan una estimación, no una certeza; las palabras clave del evaluador pueden
   subestimar sinónimos; y la capa gratuita de Gemini (20 solicitudes por día) no permite hacer esto sin facturación.
 
-## Experimento 9 · Agente de pruebas con errores sembrados (DISEÑO y calibración hechos; medición con el modelo real pendiente)
+## Experimento 9 · Agente de pruebas con errores sembrados (primera medición real hecha: 0/5 por un defecto mío, corregido; falta repetirla limpia)
 - **Qué se construyó:** `agente_pruebas.py`, que toma casos de API del agente QA y el contrato OpenAPI, pide al modelo el
   código `pytest`, lo revisa estáticamente, lo ejecuta aislado y mide cuántos de 5 errores sembrados detecta
   (`demo_bugs/`, historia de transferencias). El detector no usa IA: una prueba detecta un error si pasa en la versión
@@ -149,7 +149,18 @@ Los tokens de "salida" de Gemini incluyen su pensamiento interno. Casi todo el g
 - **Hipótesis y criterio (fijados antes de medir):** con una sola solicitud al modelo, esperaba que escriba pruebas
   ejecutables y detecte al menos 3 de 5 errores, con no más del 20 % de pruebas inválidas. Si detecta menos o escribe
   muchas pruebas inválidas, el cuello de botella será la calidad del contrato y de los casos de entrada, no el generador.
-- **Pendiente:** correrlo con el modelo real (1 o 2 solicitudes) y anotar el resultado aquí, sea bueno o malo.
+- **Primera medición real (2026-12-02, gemini-2.5-flash, 29 casos, 1 solicitud de generación):** **0 de 5** errores
+  detectados y 28 de 29 pruebas inválidas. Según el criterio fijado antes, eso es un fracaso. Pero la causa NO fue la
+  capacidad del modelo: las 28 fallaban con `AttributeError: 'FixtureFunctionDefinition' object has no attribute 'post'`.
+  El modelo escribió `def test_x():` en vez de `def test_x(api):`, porque mi prompt decía "usa la fixture `api`" sin decir
+  que hay que recibirla como parámetro. Defecto del sistema, no del modelo.
+- **Corrección:** (1) el prompt pide ahora `def test_cp_001_algo(api):`; (2) una regla de código
+  (`declarar_fixture_api`) añade el parámetro si falta, porque es mecánico y no necesita IA. Reevaluando SIN API el mismo
+  código que escribió Gemini, con la corrección: **5 de 5 detectados, 27 válidas, 1 inválida, 1 omitida**.
+- **Por qué esto NO cuenta todavía como resultado:** la corrección la hice después de ver el fallo y la apliqué al mismo
+  código; es un diagnóstico, no una medición limpia. Además el criterio (≥3/5, ≤20 % inválidas) se fijó antes de saber
+  que el sistema tenía este defecto. La medición válida es una generación NUEVA con el sistema ya corregido.
+- **Pendiente:** generar de nuevo (2 solicitudes) y anotar el resultado aquí, sea bueno o malo.
 
 ---
 
