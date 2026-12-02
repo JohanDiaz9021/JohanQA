@@ -5,3 +5,4 @@ __pycache__/
 evaluacion/resultados/
 .pytest_cache/
 demo_bugs/salida/
+.cache_resultados/

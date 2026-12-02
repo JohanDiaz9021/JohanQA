@@ -108,7 +108,13 @@ python qa_agent.py historias/02_crear_producto_api.md     # una historia
 python qa_agent.py historias/                             # todas
 python qa_agent.py historias/ --proveedor claude          # usar Claude
 python qa_agent.py historias/ --modo completo             # la IA hace todo (línea base)
+python qa_agent.py historias/ --sin-cache                 # forzar una llamada nueva al modelo
 ```
+
+**Caché:** si repites la misma historia con el mismo modelo, modo, prompt y pensamiento, el agente reutiliza la respuesta
+guardada en `.cache_resultados/` y no gasta ninguna solicitud (la app lo avisa, y se puede desmarcar). Se guarda la
+respuesta cruda del modelo: las plantillas, los tiempos y las validaciones se recalculan siempre con el código actual.
+El evaluador **no** la usa, porque repite consultas a propósito para medir la variabilidad.
 
 ### Interfaz web
 
@@ -296,6 +302,7 @@ JohanQA/
 │   ├── informe_defectos.md      ← prompt del informe de defectos
 │   └── extras/                  ← variantes de prompt para experimentos
 ├── historias/                   ← historias de ejemplo (agrega las tuyas)
+├── cache_resultados.py          ← caché de respuestas del modelo (sin IA; carpeta ignorada por git)
 ├── demo/                        ← resultados reales guardados para probar sin clave
 ├── evaluacion/                  ← 15 historias, lo esperado de cada una y reportes de medición
 ├── demo_bugs/                   ← API de transferencias con 5 errores sembrados y su contrato OpenAPI

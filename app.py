@@ -87,6 +87,11 @@ with st.sidebar:
             help="Menos pensamiento = menos tokens. Con 0 el texto a veces sale dañado y se reintenta solo.",
         )
         pensamiento = {"1024 (recomendado)": 1024, "Automático": None, "0 (sin pensar)": 0}[opcion]
+    usar_cache = st.checkbox(
+        "Reutilizar resultados guardados", value=True, disabled=modo_demo, key="usar_cache",
+        help="Si ya analizaste esta misma historia con el mismo modelo, modo y pensamiento, se muestra lo guardado y no se "
+             "gasta ninguna solicitud. Desmárcalo para pedirle al modelo un análisis nuevo.",
+    )
     clave = q.CLAVES[proveedor]
     if modo_demo:
         st.info("Modo demo: se muestran resultados reales guardados de Gemini. Para analizar tus propias historias, "
@@ -136,7 +141,7 @@ if st.button("Generar casos", type="primary", disabled=not historia.strip()):
         try:
             with st.spinner("El agente está analizando la historia..."):
                 cliente, _ = obtener_cliente(proveedor)
-                resultado = q.analizar_historia(cliente, historia, proveedor, modo)
+                resultado = q.analizar_historia(cliente, historia, proveedor, modo, usar_cache=usar_cache)
         except Exception as e:  # errores de API, cuota, red o formato: se muestran sin tumbar la app
             st.error(f"No se pudo generar: {e}")
     if resultado is not None:
@@ -156,6 +161,9 @@ if resultado:
     if st.session_state.get("demo"):
         st.caption(":material/info: Resultado real guardado de una ejecución anterior del agente (modo demo): "
                    "no se llamó a ninguna API. Las validaciones de abajo sí se ejecutaron ahora.")
+    elif resultado.get("_de_cache"):
+        st.caption(":material/history: Resultado reutilizado de un análisis anterior de esta misma historia: no se llamó "
+                   "a ninguna API ni se gastó cuota. Desmarca «Reutilizar resultados guardados» para pedir uno nuevo.")
 
     casos_ia = resultado.get("casos", [])
     n_plantilla = sum(1 for c in casos_ia if c.get("origen") == "plantilla")

@@ -28,3 +28,9 @@ def resultado_basico() -> dict:
     return {"resumen": "Resumen", "capa": "web", "ambiguedades": [{"pregunta": "¿Qué pasa si...?", "impacto": "Riesgo"}],
             "supuestos": ["Supuesto 1"], "campos": [],
             "casos": [hacer_caso("CP-001", "happy_path"), hacer_caso("CP-002", "negativo")]}
+
+
+@pytest.fixture(autouse=True)
+def cache_en_carpeta_temporal(tmp_path, monkeypatch):
+    """Ninguna prueba escribe ni lee la caché real del proyecto."""
+    monkeypatch.setenv("QA_CACHE_DIR", str(tmp_path / "cache"))

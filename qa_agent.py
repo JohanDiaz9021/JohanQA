@@ -20,6 +20,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+import cache_resultados
 from exportar_formatos import a_gherkin
 from plantillas import ESCALA_PROVISIONAL, RANGO_PLANTILLA, RANGO_POR_COMPLEJIDAD, tiempos_de_caso
 
@@ -338,7 +339,29 @@ def texto_corrupto(resultado: dict) -> bool:
 INTENTOS_TEXTO_LIMPIO = 3
 
 
-def analizar_historia(cliente, historia: str, proveedor: str = "claude", modo: str = "completo") -> dict:
+def analizar_historia(cliente, historia: str, proveedor: str = "claude", modo: str = "completo",
+                      usar_cache: bool = False) -> dict:
+    """Con `usar_cache=True`, una consulta idéntica (misma historia, modelo, modo, prompt y pensamiento) no vuelve a
+    llamar a la API. Va desactivada por defecto: el evaluador repite consultas a propósito para medir variabilidad."""
+    if not usar_cache:
+        return combinar_casos(_respuesta_del_modelo(cliente, historia, proveedor, modo), modo)
+    k = cache_resultados.clave(
+        historia, proveedor, MODELOS[proveedor], modo, prompt_sistema(modo), herramienta(modo)["input_schema"],
+        os.getenv("GEMINI_THINKING", "") if proveedor == "gemini" else "",
+    )
+    guardado = cache_resultados.leer(k)
+    if guardado is not None:
+        guardado.pop("_uso_tokens", None)  # esta vez no se gastó ningún token
+        guardado["_de_cache"] = True
+        return combinar_casos(guardado, modo)
+    crudo = _respuesta_del_modelo(cliente, historia, proveedor, modo)
+    if not crudo.get("_texto_corrupto"):  # un resultado dañado no se guarda: se quiere volver a intentar
+        cache_resultados.guardar(k, crudo)
+    return combinar_casos(crudo, modo)
+
+
+def _respuesta_del_modelo(cliente, historia: str, proveedor: str, modo: str) -> dict:
+    """La respuesta cruda del modelo, sin plantillas ni tiempos (eso lo suma `combinar_casos`)."""
     if proveedor == "gemini":
         for intento in range(1, INTENTOS_TEXTO_LIMPIO + 1):
             resultado = analizar_historia_gemini(cliente, historia, modo)
@@ -346,7 +369,7 @@ def analizar_historia(cliente, historia: str, proveedor: str = "claude", modo: s
                 break
             print(f"  [texto dañado] Gemini devolvió saltos de línea en lugar de tildes (intento {intento}/{INTENTOS_TEXTO_LIMPIO})")
         resultado["_texto_corrupto"] = texto_corrupto(resultado)
-        return combinar_casos(resultado, modo)
+        return resultado
     respuesta = cliente.messages.create(**construir_peticion(historia, modo))
 
     if respuesta.stop_reason == "max_tokens":
@@ -359,7 +382,7 @@ def analizar_historia(cliente, historia: str, proveedor: str = "claude", modo: s
                 "entrada": respuesta.usage.input_tokens,
                 "salida": respuesta.usage.output_tokens,
             }
-            return combinar_casos(resultado, modo)
+            return resultado
 
     raise RuntimeError("El modelo no devolvió los casos en el formato esperado.")
 
@@ -576,6 +599,8 @@ def main() -> int:
     parser.add_argument("--modo", choices=MODOS, default="hibrido",
                         help="hibrido: la IA hace lo específico y el código los casos genéricos (por defecto); "
                              "completo: la IA hace todo (línea base)")
+    parser.add_argument("--sin-cache", action="store_true",
+                        help="No reutilizar resultados guardados: llama siempre al modelo")
     args = parser.parse_args()
     proveedor = args.proveedor
     modo = args.modo
@@ -610,11 +635,13 @@ def main() -> int:
     for archivo in archivos:
         try:
             texto_historia = archivo.read_text(encoding="utf-8")
-            resultado = analizar_historia(cliente, texto_historia, proveedor, modo)
+            resultado = analizar_historia(cliente, texto_historia, proveedor, modo, usar_cache=not args.sin_cache)
         except (*errores_api, RuntimeError) as e:
             print(f"\n=== {archivo.stem} ===\n  [ERROR] {e}")
             errores += 1
             continue
+        if resultado.get("_de_cache"):
+            print(f"[{archivo.stem}] resultado reutilizado de la caché: no se llamó a la API (--sin-cache para forzarla)")
         avisos = validar(resultado, texto_historia)
         guardar(resultado, archivo.stem, carpeta)
         imprimir_resumen(archivo.stem, resultado, avisos)

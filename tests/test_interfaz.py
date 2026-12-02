@@ -19,7 +19,7 @@ RESULTADO = {"resumen": "Resumen de la funcionalidad", "capa": "web", "supuestos
 
 def abrir_app(monkeypatch, resultado):
     monkeypatch.setattr(q, "crear_cliente", lambda proveedor: (object(), (Exception,)))
-    monkeypatch.setattr(q, "analizar_historia", lambda c, h, p, m: json.loads(json.dumps(resultado)))
+    monkeypatch.setattr(q, "analizar_historia", lambda c, h, p, m, **k: json.loads(json.dumps(resultado)))
     return AppTest.from_file(str(RAIZ / "app.py"), default_timeout=60).run()
 
 
@@ -74,7 +74,7 @@ def test_un_resultado_antiguo_sin_complejidad_no_rompe_la_app(monkeypatch):
 def test_un_error_del_agente_se_muestra_sin_tumbar_la_app(monkeypatch):
     monkeypatch.setattr(q, "crear_cliente", lambda proveedor: (object(), (Exception,)))
 
-    def falla(*a):
+    def falla(*a, **k):
         raise q.CuotaDiariaAgotada("Se agotó la cuota diaria de Gemini")
 
     monkeypatch.setattr(q, "analizar_historia", falla)
